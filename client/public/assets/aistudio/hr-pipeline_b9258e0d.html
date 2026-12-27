@@ -1,0 +1,469 @@
+<!-- ═══════════════════════════════════════════════════════════════════
+     FILE 3: hr-pipeline.html — Hiring Pipeline (Kanban)
+     ═══════════════════════════════════════════════════════════════════ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WASL — Hiring Pipeline · Kanban board</title>
+<script>
+(function(){var t='light';try{var s=localStorage.getItem('wasl-theme');if(s==='dark'||s==='light')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:light;
+    --paper:#F4F2EC;--surface:#FFFFFF;--surface-2:#FAF9F5;
+    --ink:#141821;--ink-2:#2C323C;--muted:#666D78;--faint:#9CA2AC;
+    --line:#E6E3D9;--line-strong:#D6D2C6;
+    --brand:#1D3E8F;--brand-2:#2A52B0;--brand-deep:#152C68;--brand-soft:#E9EEFB;
+    --signal:#C6782B;--signal-soft:#F7EBDC;
+    --success:#1D7A4C;--success-soft:#E4F3EA;
+    --danger:#B3261E;--danger-soft:#FBE9E7;
+    --brand-wash:rgba(29,62,143,.10);--glass:rgba(255,255,255,.72);
+    --bar-track:#EDEAE1;
+    --toast-bg:#141821;--toast-fg:#FFFFFF;
+    --shadow-sm:0 1px 2px rgba(20,24,33,.06);
+    --shadow-card:0 1px 2px rgba(20,24,33,.04), 0 18px 44px -26px rgba(20,24,33,.20);
+    --shadow-pop:0 18px 40px -16px rgba(20,24,33,.45);
+    --font-ui:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-display:'Instrument Serif',ui-serif,Georgia,"Times New Roman",serif;
+    --sidebar-w:256px;
+  }
+  [data-theme="dark"]{
+    color-scheme:dark;
+    --paper:#0C0F15;--surface:#141922;--surface-2:#191F29;
+    --ink:#EBEEF4;--ink-2:#C2C8D3;--muted:#8A92A0;--faint:#5C6474;
+    --line:#232A36;--line-strong:#333C4B;
+    --brand:#8BA5FF;--brand-2:#A6B9FF;--brand-deep:#BDCBFF;--brand-soft:rgba(139,165,255,.13);
+    --signal:#E2A75F;--signal-soft:rgba(226,167,95,.13);
+    --success:#58C68D;--success-soft:rgba(88,198,141,.13);
+    --danger:#FF7B72;--danger-soft:rgba(255,123,114,.12);
+    --brand-wash:rgba(139,165,255,.13);--glass:rgba(20,25,34,.70);
+    --bar-track:#232A36;
+    --toast-bg:#EBEEF4;--toast-fg:#0C0F15;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.45);
+    --shadow-card:0 1px 2px rgba(0,0,0,.40), 0 22px 54px -26px rgba(0,0,0,.75);
+    --shadow-pop:0 18px 40px -16px rgba(0,0,0,.85);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--font-ui);font-size:14.5px;line-height:1.5;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  button{font-family:inherit}
+  a{color:inherit;text-decoration:none}
+  svg{display:block}
+  [hidden]{display:none !important}
+  ::selection{background:var(--brand-soft);color:var(--brand-deep)}
+  body,.sidebar,.topbar,.card,.pcard,.nav-item,.icon-btn,.dropdown,.toast,.col{transition-property:background-color,border-color,color,box-shadow;transition-duration:.26s;transition-timing-function:ease}
+
+  .shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100svh}
+  .sidebar{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);padding:20px 14px 16px;z-index:40}
+  .side-head{display:flex;align-items:center;gap:11px;padding:4px 8px 22px}
+  .mark{width:30px;height:30px;color:var(--brand);flex:none}
+  .logo-text{display:flex;flex-direction:column;line-height:1.15}
+  .logo-text b{font-size:14.5px;font-weight:700;letter-spacing:.2em}
+  .logo-text small{font-size:9.2px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:3px}
+  .side-scroll{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+  .side-scroll::-webkit-scrollbar{width:6px}
+  .side-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
+  .nav-group{margin-bottom:22px}
+  .nav-label{display:block;padding:0 10px;margin-bottom:7px;font-size:9.8px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--faint)}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;font-size:13.4px;font-weight:500;color:var(--ink-2);margin-bottom:2px;transition:background .16s,color .16s}
+  .nav-item svg{width:16px;height:16px;flex:none;opacity:.72}
+  .nav-item:hover{background:var(--surface-2);color:var(--ink)}
+  .nav-item.is-active{background:var(--brand-soft);color:var(--brand-deep);font-weight:600}
+  .nav-item.is-active svg{opacity:1;color:var(--brand)}
+  .nav-item .nav-dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--signal);flex:none}
+  .nav-item .nav-count{margin-left:auto;font-size:10.6px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-variant-numeric:tabular-nums}
+  .nav-item.is-active .nav-count{background:var(--surface);color:var(--brand)}
+  .side-foot{border-top:1px solid var(--line);padding:14px 10px 2px;margin-top:8px;display:flex;align-items:center;gap:9px}
+  .side-foot .model-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex:none;box-shadow:0 0 0 3px var(--success-soft)}
+  .side-foot span{font-size:11.5px;color:var(--muted);font-weight:500}
+  .side-foot b{color:var(--ink);font-weight:600}
+
+  .main{min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:35;display:flex;align-items:center;gap:14px;padding:12px 26px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .burger{display:none;width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer;place-items:center}
+  .burger svg{width:17px;height:17px}
+  .search{position:relative;flex:1;max-width:420px}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint);pointer-events:none}
+  .search input{width:100%;height:38px;padding:0 56px 0 36px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13.4px;transition:border-color .18s,box-shadow .18s,background-color .26s}
+  .search input::placeholder{color:var(--faint)}
+  .search input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .search kbd{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-family:inherit;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px;pointer-events:none}
+  .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .icon-btn{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer;transition:border-color .16s,color .16s,background .16s,transform .12s}
+  .icon-btn:hover{color:var(--brand);border-color:var(--brand)}
+  .icon-btn:active{transform:scale(.95)}
+  .icon-btn svg{width:16.5px;height:16.5px}
+  .icon-btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--brand-soft)}
+  .icon-btn .badge-dot{position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 2px var(--surface)}
+  .theme-toggle .icon-sun{display:none}
+  [data-theme="dark"] .theme-toggle .icon-sun{display:block}
+  [data-theme="dark"] .theme-toggle .icon-moon{display:none}
+  .avatar-btn{display:flex;align-items:center;gap:9px;padding:3px 11px 3px 3px;height:38px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer;transition:border-color .16s}
+  .avatar-btn:hover{border-color:var(--brand)}
+  .avatar{width:30px;height:30px;border-radius:50%;flex:none;background:var(--brand-soft);color:var(--brand-deep);display:grid;place-items:center;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+  .avatar-btn .who{display:flex;flex-direction:column;line-height:1.2;text-align:left}
+  .avatar-btn .who b{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .avatar-btn .who small{font-size:10.5px;color:var(--muted)}
+  .avatar-btn .caret{width:12px;height:12px;color:var(--faint)}
+
+  .dd-wrap{position:relative}
+  .dropdown{position:absolute;right:0;top:calc(100% + 8px);width:308px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-pop);padding:6px;opacity:0;transform:translateY(-6px) scale(.985);pointer-events:none;transition:opacity .18s,transform .18s;z-index:60}
+  .dropdown.is-open{opacity:1;transform:none;pointer-events:auto}
+  .dd-head{display:flex;align-items:center;justify-content:space-between;padding:9px 10px 7px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .dd-head a{font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--brand)}
+  .dd-item{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:9px;cursor:pointer;transition:background .15s}
+  .dd-item:hover{background:var(--surface-2)}
+  .dd-ico{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+  .dd-ico svg{width:14px;height:14px}
+  .dd-ico.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .dd-ico.is-success{background:var(--success-soft);color:var(--success)}
+  .dd-txt{min-width:0}
+  .dd-txt p{margin:0;font-size:12.8px;line-height:1.45;color:var(--ink-2)}
+  .dd-txt p b{color:var(--ink);font-weight:600}
+  .dd-txt time{display:block;margin-top:2px;font-size:11px;color:var(--faint)}
+  .dd-sep{height:1px;background:var(--line);margin:5px 8px}
+  .dd-link{display:block;width:100%;text-align:center;padding:9px;border-radius:9px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--brand);cursor:pointer}
+  .dd-link:hover{background:var(--brand-soft)}
+  .dd-profile{width:250px}
+  .dd-profile .me{display:flex;gap:10px;align-items:center;padding:10px}
+  .dd-profile .me .avatar{width:38px;height:38px;font-size:13px}
+  .dd-profile .me b{display:block;font-size:13px}
+  .dd-profile .me small{display:block;font-size:11.5px;color:var(--muted)}
+  .dd-menu{display:grid;gap:1px;padding:2px}
+  .dd-menu button{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;border:0;background:transparent;font-family:inherit;font-size:12.9px;font-weight:500;color:var(--ink-2);cursor:pointer;text-align:left}
+  .dd-menu button:hover{background:var(--surface-2);color:var(--ink)}
+  .dd-menu button svg{width:14px;height:14px;opacity:.7}
+  .dd-menu button.is-danger{color:var(--danger)}
+  .dd-menu button.is-danger:hover{background:var(--danger-soft)}
+
+  .content{flex:1;padding:26px 26px 44px;max-width:1480px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:22px}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:10.8px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--brand);margin:0 0 10px}
+  .eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--signal)}
+  .page-head h1{font-family:var(--font-display);font-weight:400;font-size:clamp(28px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;margin:0 0 8px}
+  .page-head h1 em{font-style:italic;color:var(--brand)}
+  .page-head p{margin:0;font-size:13.6px;color:var(--muted);max-width:560px;line-height:1.55}
+  .page-head p b{color:var(--ink-2);font-weight:600}
+  .welcome-actions{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;font-family:inherit;font-size:13.2px;font-weight:600;transition:background .16s,color .16s,border-color .16s,transform .12s}
+  .btn:active{transform:translateY(1px)}
+  .btn svg{width:14px;height:14px}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 10px 22px -14px rgba(29,62,143,.85)}
+  .btn-primary:hover{background:var(--brand-2)}
+  [data-theme="dark"] .btn-primary{color:#0C0F15}
+  .btn-ghost{background:var(--surface);color:var(--ink-2);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{color:var(--ink);border-color:var(--ink-2)}
+
+  /* kanban */
+  .board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:14px;align-items:start;overflow-x:auto;padding-bottom:8px}
+  .col{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;min-width:0;transition:border-color .16s,box-shadow .16s,background .16s}
+  .col.drag-over{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .col-head{display:flex;align-items:center;gap:8px;padding:13px 14px 11px;border-bottom:1px solid var(--line)}
+  .col-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted)}
+  .col-dot.is-new{background:var(--brand)}
+  .col-dot.is-screening{background:var(--signal)}
+  .col-dot.is-interview{background:var(--success)}
+  .col-dot.is-offer{background:var(--success)}
+  .col-dot.is-hired{background:var(--success)}
+  .col-title{font-size:12.8px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+  .col-count{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+  .col-body{display:flex;flex-direction:column;gap:9px;padding:11px 11px 13px;min-height:80px;flex:1}
+
+  .pcard{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 11px 10px;cursor:grab;transition:border-color .16s,background .16s,transform .12s,box-shadow .16s}
+  .pcard:hover{border-color:var(--line-strong);background:var(--surface);box-shadow:var(--shadow-sm)}
+  .pcard:active{cursor:grabbing}
+  .pcard.is-dragging{opacity:.55;transform:rotate(1.5deg)}
+  .pcard-top{display:flex;gap:9px;align-items:flex-start}
+  .pcard-avatar{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-deep);font-size:10.5px;font-weight:700}
+  .pcard-avatar.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .pcard-avatar.is-success{background:var(--success-soft);color:var(--success)}
+  .pcard-info{min-width:0;flex:1}
+  .pcard-name{display:block;font-size:12.6px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard-role{display:block;font-size:10.8px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard-match{flex:none;font-size:10.4px;font-weight:700;padding:2px 6px;border-radius:6px;font-variant-numeric:tabular-nums}
+  .pcard-match.is-high{background:var(--success-soft);color:var(--success)}
+  .pcard-match.is-mid{background:var(--signal-soft);color:var(--signal)}
+  .pcard-match.is-low{background:var(--surface);color:var(--muted);border:1px solid var(--line-strong)}
+  .pcard-foot{display:flex;align-items:center;gap:7px;margin-top:9px}
+  .pcard-time{font-size:10px;color:var(--faint);font-weight:500}
+  .pcard-tags{display:flex;gap:4px;margin-left:auto}
+  .pc-tag{font-size:9.4px;font-weight:600;padding:2px 6px;border-radius:5px;background:var(--brand-soft);color:var(--brand-deep)}
+  .pc-tag.is-signal{background:var(--signal-soft);color:var(--signal)}
+
+  .col-empty{padding:18px 8px;text-align:center;font-size:11.4px;color:var(--faint);font-weight:500;border:1px dashed var(--line-strong);border-radius:11px}
+
+  .toast{position:fixed;left:50%;bottom:26px;z-index:80;transform:translate(-50%,16px);background:var(--toast-bg);color:var(--toast-fg);padding:11px 19px;border-radius:11px;font-size:13px;font-weight:500;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s,background-color .26s,color .26s}
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:1024px){
+    :root{--sidebar-w:0px}
+    .shell{grid-template-columns:1fr}
+    .sidebar{position:fixed;left:0;top:0;width:272px;transform:translateX(-100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:var(--shadow-pop)}
+    .sidebar.is-open{transform:none}
+    .burger{display:grid}
+    .scrim{position:fixed;inset:0;z-index:39;background:rgba(12,15,21,.42);opacity:0;pointer-events:none;transition:opacity .3s}
+    .scrim.is-on{opacity:1;pointer-events:auto}
+    .content{padding:20px 18px 40px}
+    .topbar{padding:10px 18px}
+  }
+  @media (max-width:640px){
+    .welcome-actions{width:100%}
+    .welcome-actions .btn{flex:1;justify-content:center}
+    .avatar-btn .who,.avatar-btn .caret{display:none}
+    .avatar-btn{padding:3px}
+    .search kbd{display:none}
+    .search input{padding-right:14px}
+    .board{grid-template-columns:repeat(5,minmax(220px,1fr))}
+    .dropdown{width:min(308px,calc(100vw - 32px))}
+    .dd-profile{width:min(250px,calc(100vw - 32px))}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}}
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><ellipse cx="20" cy="20" rx="17" ry="8.5" transform="rotate(-30 20 20)" stroke="currentColor" stroke-width="1.5" opacity=".42"/><ellipse cx="20" cy="20" rx="17" ry="8.5" transform="rotate(30 20 20)" stroke="currentColor" stroke-width="1.5" opacity=".42"/><circle cx="20" cy="20" r="5.4" fill="currentColor"/></svg>
+      <span class="logo-text"><b>WASL</b><small>Learn · Build · Grow</small></span>
+    </div>
+    <nav class="side-scroll" aria-label="Primary">
+      <div class="nav-group">
+        <span class="nav-label">HR Workspace</span>
+        <a class="nav-item" href="hr-dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>Overview</a>
+        <a class="nav-item" href="hr-jobs.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="11" rx="2"/><path d="M8.5 7.5V5.8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.7"/><path d="M3.5 11.5h17"/></svg>Job Postings <span class="nav-count">8</span></a>
+        <a class="nav-item" href="hr-candidates.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Candidates <span class="nav-dot" aria-label="New applicants"></span></a>
+        <a class="nav-item is-active" href="hr-pipeline.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 6h16M6.5 12h11M9 18h6"/></svg>Hiring Pipeline</a>
+        <a class="nav-item" href="hr-interviews.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="14" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg>Interviews <span class="nav-count">4</span></a>
+        <a class="nav-item" href="hr-talent-pool.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>Talent Pool</a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Insights</span>
+        <a class="nav-item" href="hr-analytics.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20V10M9.5 20V4M15 20v-7M20.5 20V7"/></svg>Hiring Analytics</a>
+        <a class="nav-item" href="hr-reports.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M15 3.5V8h4"/><path d="M8.5 12h7M8.5 15.5h7"/></svg>Reports</a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Account</span>
+        <a class="nav-item" href="profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Company Profile</a>
+        <a class="nav-item" href="settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.6a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.3a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.5a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.3a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      </div>
+    </nav>
+    <div class="side-foot"><span class="model-dot" aria-hidden="true"></span><span>Pipeline <b>live</b> · drag cards to move</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg><input type="search" placeholder="Search pipeline…" aria-label="Search" /><kbd>⌘K</kbd></div>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.2 12h2.4M19.4 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg></button>
+        <div class="dd-wrap">
+          <button class="icon-btn" id="notifBtn" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2.2 6.5-2.2 6.5h16.4S18 13.5 18 8.5z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg><span class="badge-dot" aria-hidden="true"></span></button>
+          <div class="dropdown" id="notifDD" role="menu" aria-label="Notifications">
+            <div class="dd-head">Notifications <a href="#">Mark all read</a></div>
+            <div class="dd-item"><span class="dd-ico is-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><div class="dd-txt"><p><b>Sarah Kim</b> moved to Screening.</p><time>12 minutes ago</time></div></div>
+            <div class="dd-sep"></div><button class="dd-link" type="button">View all activity</button>
+          </div>
+        </div>
+        <div class="dd-wrap">
+          <button class="avatar-btn" id="profileBtn" type="button" aria-label="Account menu" aria-expanded="false"><span class="avatar" aria-hidden="true">HR</span><span class="who"><b>Hana Rahman</b><small>HR Manager · TechCorp</small></span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></button>
+          <div class="dropdown dd-profile" id="profileDD" role="menu" aria-label="Account">
+            <div class="me"><span class="avatar" aria-hidden="true">HR</span><div><b>Hana Rahman</b><small>hana@techcorp.io</small></div></div>
+            <div class="dd-sep"></div>
+            <div class="dd-menu">
+              <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg> Company profile</button>
+              <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M5.8 18.2l1.6-1.6M16.6 7.4l1.6-1.6"/></svg> Settings</button>
+            </div>
+            <div class="dd-sep"></div>
+            <div class="dd-menu"><button type="button" class="is-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5H18a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg> Sign out</button></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">HR Workspace · Hiring Pipeline</p>
+          <h1>Move candidates <em>forward</em>.</h1>
+          <p>Drag cards between stages to update each candidate's progress. Changes are saved instantly.</p>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn btn-ghost" type="button" id="addCandidateBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Add candidate
+          </button>
+          <button class="btn btn-primary" type="button" id="viewBoardBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M6.5 12h11M9 18h6"/></svg>
+            Pipeline report
+          </button>
+        </div>
+      </div>
+
+      <div class="board" id="board">
+        <!-- columns populated by JS -->
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  const $=(s,r=document)=>r.querySelector(s);
+  const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+
+  const rootEl=document.documentElement,themeToggle=$('#themeToggle');
+  function applyTheme(theme){rootEl.setAttribute('data-theme',theme);themeToggle.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');try{localStorage.setItem('wasl-theme',theme);}catch(e){}}
+  themeToggle.addEventListener('click',()=>applyTheme(rootEl.getAttribute('data-theme')==='dark'?'light':'dark'));
+  applyTheme(rootEl.getAttribute('data-theme')||'light');
+
+  let toastTimer;
+  function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('is-on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-on'),2600);}
+
+  const notifBtn=$('#notifBtn'),notifDD=$('#notifDD'),profileBtn=$('#profileBtn'),profileDD=$('#profileDD');
+  function closeAll(){[[notifBtn,notifDD],[profileBtn,profileDD]].forEach(([b,d])=>{d.classList.remove('is-open');b.setAttribute('aria-expanded','false');});}
+  function bindDropdown(btn,dd){btn.addEventListener('click',(e)=>{e.stopPropagation();const open=dd.classList.contains('is-open');closeAll();if(!open){dd.classList.add('is-open');btn.setAttribute('aria-expanded','true');}});}
+  bindDropdown(notifBtn,notifDD);bindDropdown(profileBtn,profileDD);
+  document.addEventListener('click',(e)=>{if(!e.target.closest('.dd-wrap'))closeAll();});
+  document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeAll();});
+
+  const burger=$('#burger'),sidebar=$('#sidebar'),scrim=$('#scrim');
+  function setSidebar(open){sidebar.classList.toggle('is-open',open);scrim.classList.toggle('is-on',open);burger.setAttribute('aria-expanded',String(open));}
+  burger.addEventListener('click',()=>setSidebar(!sidebar.classList.contains('is-open')));
+  scrim.addEventListener('click',()=>setSidebar(false));
+  document.addEventListener('keydown',(e)=>{if(e.key==='Escape')setSidebar(false);});
+  $$('.nav-item',sidebar).forEach(item=>item.addEventListener('click',()=>{if(window.innerWidth<=1024)setSidebar(false);}));
+
+  const stages=[
+    {id:'new',label:'New',cls:'is-new'},
+    {id:'screening',label:'Screening',cls:'is-screening'},
+    {id:'interview',label:'Interview',cls:'is-interview'},
+    {id:'offer',label:'Offer',cls:'is-offer'},
+    {id:'hired',label:'Hired',cls:'is-hired'}
+  ];
+
+  let cards=[
+    {id:'k1',initials:'SK',cls:'is-success',name:'Sarah Kim',role:'Senior Frontend Engineer',match:94,stage:'new',time:'2h ago',tags:['React','TS']},
+    {id:'k2',initials:'AM',cls:'',name:'Aisha Mohammed',role:'Senior Frontend Engineer',match:91,stage:'new',time:'3h ago',tags:['React','Next']},
+    {id:'k3',initials:'TB',cls:'',name:'Tom Becker',role:'Data Analyst',match:68,stage:'new',time:'4h ago',tags:['SQL']},
+    {id:'k4',initials:'JO',cls:'',name:'James Okafor',role:'Data Analyst',match:76,stage:'screening',time:'2d ago',tags:['SQL','Py']},
+    {id:'k5',initials:'NP',cls:'is-success',name:'Nadia Patel',role:'Backend Engineer',match:86,stage:'screening',time:'1d ago',tags:['Go','PG']},
+    {id:'k6',initials:'LR',cls:'is-signal',name:'Liam Ryan',role:'DevOps Engineer',match:84,stage:'screening',time:'6h ago',tags:['K8s']},
+    {id:'k7',initials:'MC',cls:'',name:'Marcus Chen',role:'Backend Engineer',match:89,stage:'interview',time:'5h ago',tags:['Py','AWS']},
+    {id:'k8',initials:'EZ',cls:'',name:'Elena Zhang',role:'Product Manager',match:79,stage:'interview',time:'1d ago',tags:['Roadmap']},
+    {id:'k9',initials:'DC',cls:'',name:'Daniel Costa',role:'Senior Frontend Engineer',match:88,stage:'interview',time:'2d ago',tags:['React','Vue']},
+    {id:'k10',initials:'PN',cls:'is-signal',name:'Priya Nair',role:'Product Designer',match:82,stage:'offer',time:'1d ago',tags:['Figma']}
+  ];
+
+  function matchClass(m){return m>=85?'is-high':m>=70?'is-mid':'is-low';}
+
+  function render(){
+    const board=$('#board');
+    board.innerHTML='';
+    stages.forEach(st=>{
+      const col=document.createElement('section');
+      col.className='col';
+      col.dataset.stage=st.id;
+      col.innerHTML=`
+        <div class="col-head">
+          <span class="col-dot ${st.cls}"></span>
+          <span class="col-title">${st.label}</span>
+          <span class="col-count">${cards.filter(c=>c.stage===st.id).length}</span>
+        </div>
+        <div class="col-body" data-stage-body="${st.id}"></div>`;
+      board.appendChild(col);
+    });
+
+    cards.forEach(c=>{
+      const body=$(`[data-stage-body="${c.stage}"]`,board);
+      if(!body) return;
+      const card=document.createElement('article');
+      card.className='pcard';
+      card.draggable=true;
+      card.dataset.id=c.id;
+      card.innerHTML=`
+        <div class="pcard-top">
+          <span class="pcard-avatar ${c.cls}">${c.initials}</span>
+          <div class="pcard-info">
+            <span class="pcard-name">${c.name}</span>
+            <span class="pcard-role">${c.role}</span>
+          </div>
+          <span class="pcard-match ${matchClass(c.match)}">${c.match}%</span>
+        </div>
+        <div class="pcard-foot">
+          <span class="pcard-time">${c.time}</span>
+          <span class="pcard-tags">${c.tags.map(t=>`<span class="pc-tag">${t}</span>`).join('')}</span>
+        </div>`;
+      body.appendChild(card);
+      bindCard(card);
+    });
+
+    // empty states
+    stages.forEach(st=>{
+      const body=$(`[data-stage-body="${st.id}"]`,board);
+      if(body && !body.children.length){
+        const empty=document.createElement('div');
+        empty.className='col-empty';
+        empty.textContent='Drop candidates here';
+        body.appendChild(empty);
+      }
+    });
+
+    // bind column drag events
+    $$('.col',board).forEach(col=>{
+      col.addEventListener('dragover',(e)=>{e.preventDefault();col.classList.add('drag-over');});
+      col.addEventListener('dragleave',()=>col.classList.remove('drag-over'));
+      col.addEventListener('drop',(e)=>{
+        e.preventDefault();
+        col.classList.remove('drag-over');
+        const id=e.dataTransfer.getData('text/plain');
+        const c=cards.find(x=>x.id===id);
+        if(c && c.stage!==col.dataset.stage){
+          c.stage=col.dataset.stage;
+          toast(c.name+' moved to '+stages.find(s=>s.id===c.stage).label);
+          render();
+        }
+      });
+    });
+  }
+
+  function bindCard(card){
+    card.addEventListener('dragstart',(e)=>{
+      e.dataTransfer.setData('text/plain',card.dataset.id);
+      e.dataTransfer.effectAllowed='move';
+      card.classList.add('is-dragging');
+      setTimeout(()=>card.classList.remove('is-dragging'),0);
+    });
+    card.addEventListener('dragend',()=>card.classList.remove('is-dragging'));
+    card.addEventListener('click',()=>{
+      const c=cards.find(x=>x.id===card.dataset.id);
+      if(c) toast('Opening profile: '+c.name);
+    });
+  }
+
+  $('#addCandidateBtn').addEventListener('click',()=>{
+    const id='k'+Date.now();
+    cards.unshift({id,initials:'NC',cls:'',name:'New Candidate',role:'Frontend Engineer',match:72,stage:'new',time:'just now',tags:['New']});
+    render();
+    toast('Candidate added to New');
+  });
+  $('#viewBoardBtn').addEventListener('click',()=>toast('Generating pipeline report…'));
+
+  render();
+
+  const searchInput=$('.search input');
+  document.addEventListener('keydown',(e)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchInput.focus();searchInput.select();}});
+})();
+</script>
+</body>
+</html>

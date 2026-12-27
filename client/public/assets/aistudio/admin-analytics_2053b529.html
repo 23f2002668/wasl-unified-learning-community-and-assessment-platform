@@ -1,0 +1,390 @@
+<!-- ═══════════════════════════════════════════════════════════════════
+     FILE: admin-analytics.html — Platform analytics
+     ═══════════════════════════════════════════════════════════════════ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WASL Admin — Platform analytics · System-wide metrics</title>
+<script>(function(){var t='light';try{var s=localStorage.getItem('wasl-theme');if(s==='dark'||s==='light')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{color-scheme:light;--paper:#F4F2EC;--surface:#FFFFFF;--surface-2:#FAF9F5;--ink:#141821;--ink-2:#2C323C;--muted:#666D78;--faint:#9CA2AC;--line:#E6E3D9;--line-strong:#D6D2C6;--brand:#1D3E8F;--brand-2:#2A52B0;--brand-deep:#152C68;--brand-soft:#E9EEFB;--signal:#C6782B;--signal-soft:#F7EBDC;--success:#1D7A4C;--success-soft:#E4F3EA;--danger:#B3261E;--danger-soft:#FBE9E7;--brand-wash:rgba(29,62,143,.10);--glass:rgba(255,255,255,.72);--bar-track:#EDEAE1;--grad-bar:linear-gradient(90deg,#1D3E8F 0%,#6C8BF5 100%);--grad-signal:linear-gradient(90deg,#C6782B 0%,#E9B478 100%);--toast-bg:#141821;--toast-fg:#FFFFFF;--shadow-sm:0 1px 2px rgba(20,24,33,.06);--shadow-card:0 1px 2px rgba(20,24,33,.04), 0 18px 44px -26px rgba(20,24,33,.20);--shadow-pop:0 18px 40px -16px rgba(20,24,33,.45);--font-ui:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-display:'Instrument Serif',ui-serif,Georgia,"Times New Roman",serif;--sidebar-w:268px}
+  [data-theme="dark"]{color-scheme:dark;--paper:#0C0F15;--surface:#141922;--surface-2:#191F29;--ink:#EBEEF4;--ink-2:#C2C8D3;--muted:#8A92A0;--faint:#5C6474;--line:#232A36;--line-strong:#333C4B;--brand:#8BA5FF;--brand-2:#A6B9FF;--brand-deep:#BDCBFF;--brand-soft:rgba(139,165,255,.13);--signal:#E2A75F;--signal-soft:rgba(226,167,95,.13);--success:#58C68D;--success-soft:rgba(88,198,141,.13);--danger:#FF7B72;--danger-soft:rgba(255,123,114,.12);--brand-wash:rgba(139,165,255,.13);--glass:rgba(20,25,34,.70);--bar-track:#232A36;--grad-bar:linear-gradient(90deg,#4664E0 0%,#A9BCFF 100%);--grad-signal:linear-gradient(90deg,#B07A38 0%,#E2A75F 100%);--toast-bg:#EBEEF4;--toast-fg:#0C0F15;--shadow-sm:0 1px 2px rgba(0,0,0,.45);--shadow-card:0 1px 2px rgba(0,0,0,.40), 0 22px 54px -26px rgba(0,0,0,.75);--shadow-pop:0 18px 40px -16px rgba(0,0,0,.85)}
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--font-ui);font-size:14.5px;line-height:1.5;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  button{font-family:inherit}
+  a{color:inherit;text-decoration:none}
+  svg{display:block}
+  [hidden]{display:none !important}
+  ::selection{background:var(--brand-soft);color:var(--brand-deep)}
+  body,.sidebar,.topbar,.card,.stat,.nav-item,.icon-btn,.dropdown,.toast,.bar-fill{transition-property:background-color,border-color,color,box-shadow;transition-duration:.26s;transition-timing-function:ease}
+  .shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100svh}
+  .sidebar{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);padding:20px 14px 16px;z-index:40}
+  .side-head{display:flex;align-items:center;gap:11px;padding:4px 8px 18px}
+  .mark{width:30px;height:30px;color:var(--brand);flex:none}
+  .logo-text{display:flex;flex-direction:column;line-height:1.15}
+  .logo-text b{font-size:14.5px;font-weight:700;letter-spacing:.2em}
+  .logo-text small{font-size:9.2px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:3px}
+  .admin-badge{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 4px 16px;border-radius:10px;background:var(--danger-soft);border:1px solid transparent;color:var(--danger);font-size:10.8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .admin-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--danger);flex:none;box-shadow:0 0 0 3px var(--danger-soft)}
+  .side-scroll{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+  .side-scroll::-webkit-scrollbar{width:6px}
+  .side-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
+  .nav-group{margin-bottom:20px}
+  .nav-label{display:block;padding:0 10px;margin-bottom:7px;font-size:9.8px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--faint)}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;font-size:13.4px;font-weight:500;color:var(--ink-2);margin-bottom:2px;transition:background .16s,color .16s}
+  .nav-item svg{width:16px;height:16px;flex:none;opacity:.72}
+  .nav-item:hover{background:var(--surface-2);color:var(--ink)}
+  .nav-item.is-active{background:var(--brand-soft);color:var(--brand-deep);font-weight:600}
+  .nav-item.is-active svg{opacity:1;color:var(--brand)}
+  .nav-item .nav-count{margin-left:auto;font-size:10.6px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-variant-numeric:tabular-nums}
+  .nav-item.is-active .nav-count{background:var(--surface);color:var(--brand)}
+  .side-foot{border-top:1px solid var(--line);padding:14px 10px 2px;margin-top:8px;display:flex;align-items:center;gap:9px}
+  .side-foot .model-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex:none;box-shadow:0 0 0 3px var(--success-soft)}
+  .side-foot span{font-size:11.5px;color:var(--muted);font-weight:500}
+  .side-foot b{color:var(--ink);font-weight:600}
+  .main{min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:35;display:flex;align-items:center;gap:14px;padding:12px 26px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .burger{display:none;width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer;place-items:center}
+  .burger svg{width:17px;height:17px}
+  .search{position:relative;flex:1;max-width:440px}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint);pointer-events:none}
+  .search input{width:100%;height:38px;padding:0 56px 0 36px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13.4px;outline:none}
+  .search input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .search kbd{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-family:inherit;font-size:10.5px;font-weight:600;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px;pointer-events:none}
+  .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .icon-btn{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);cursor:pointer}
+  .icon-btn:hover{color:var(--brand);border-color:var(--brand)}
+  .icon-btn svg{width:16.5px;height:16.5px}
+  .icon-btn .badge-dot{position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 2px var(--surface)}
+  .theme-toggle .icon-sun{display:none}
+  [data-theme="dark"] .theme-toggle .icon-sun{display:block}
+  [data-theme="dark"] .theme-toggle .icon-moon{display:none}
+  .avatar-btn{display:flex;align-items:center;gap:9px;padding:3px 11px 3px 3px;height:38px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer}
+  .avatar{width:30px;height:30px;border-radius:50%;flex:none;background:var(--brand-soft);color:var(--brand-deep);display:grid;place-items:center;font-size:11.5px;font-weight:700}
+  .avatar.is-admin{background:var(--danger-soft);color:var(--danger)}
+  .avatar-btn .who{display:flex;flex-direction:column;line-height:1.2;text-align:left}
+  .avatar-btn .who b{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .avatar-btn .who small{font-size:10.5px;color:var(--muted)}
+  .avatar-btn .caret{width:12px;height:12px;color:var(--faint)}
+  .dd-wrap{position:relative}
+  .dropdown{position:absolute;right:0;top:calc(100% + 8px);width:308px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-pop);padding:6px;opacity:0;transform:translateY(-6px) scale(.985);pointer-events:none;transition:opacity .18s,transform .18s;z-index:60}
+  .dropdown.is-open{opacity:1;transform:none;pointer-events:auto}
+  .dd-head{display:flex;align-items:center;justify-content:space-between;padding:9px 10px 7px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .dd-head a{font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--brand)}
+  .dd-item{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:9px;cursor:pointer}
+  .dd-item:hover{background:var(--surface-2)}
+  .dd-ico{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+  .dd-ico svg{width:14px;height:14px}
+  .dd-ico.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .dd-ico.is-success{background:var(--success-soft);color:var(--success)}
+  .dd-txt{min-width:0}
+  .dd-txt p{margin:0;font-size:12.8px;line-height:1.45;color:var(--ink-2)}
+  .dd-txt p b{color:var(--ink);font-weight:600}
+  .dd-txt time{display:block;margin-top:2px;font-size:11px;color:var(--faint)}
+  .dd-sep{height:1px;background:var(--line);margin:5px 8px}
+  .dd-link{display:block;width:100%;text-align:center;padding:9px;border-radius:9px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--brand);cursor:pointer}
+  .dd-link:hover{background:var(--brand-soft)}
+  .dd-profile{width:250px}
+  .dd-profile .me{display:flex;gap:10px;align-items:center;padding:10px}
+  .dd-profile .me .avatar{width:38px;height:38px;font-size:13px}
+  .dd-profile .me b{display:block;font-size:13px}
+  .dd-profile .me small{display:block;font-size:11.5px;color:var(--muted)}
+  .dd-menu{display:grid;gap:1px;padding:2px}
+  .dd-menu button{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;border:0;background:transparent;font-family:inherit;font-size:12.9px;font-weight:500;color:var(--ink-2);cursor:pointer;text-align:left}
+  .dd-menu button:hover{background:var(--surface-2);color:var(--ink)}
+  .dd-menu button svg{width:14px;height:14px;opacity:.7}
+  .dd-menu button.is-danger{color:var(--danger)}
+  .content{flex:1;padding:26px 26px 44px;max-width:1520px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:22px}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:10.8px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--danger);margin:0 0 10px}
+  .eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--danger)}
+  .page-head h1{font-family:var(--font-display);font-weight:400;font-size:clamp(28px,2.6vw,38px);line-height:1.1;letter-spacing:-.012em;margin:0 0 8px}
+  .page-head h1 em{font-style:italic;color:var(--brand)}
+  .page-head p{margin:0;font-size:13.6px;color:var(--muted);max-width:600px;line-height:1.55}
+  .welcome-actions{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;font-family:inherit;font-size:13.2px;font-weight:600}
+  .btn:active{transform:translateY(1px)}
+  .btn svg{width:14px;height:14px}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 10px 22px -14px rgba(29,62,143,.85)}
+  .btn-primary:hover{background:var(--brand-2)}
+  [data-theme="dark"] .btn-primary{color:#0C0F15}
+  .btn-ghost{background:var(--surface);color:var(--ink-2);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{color:var(--ink);border-color:var(--ink-2)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(182px,1fr));gap:14px;margin-bottom:18px}
+  .stat{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 16px 13px;box-shadow:var(--shadow-sm)}
+  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .stat-label{font-size:10.6px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .stat-ico{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+  .stat-ico svg{width:13.5px;height:13.5px}
+  .stat-ico.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .stat-ico.is-success{background:var(--success-soft);color:var(--success)}
+  .stat-ico.is-danger{background:var(--danger-soft);color:var(--danger)}
+  .stat-val{display:flex;align-items:baseline;gap:6px;font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .stat-val small{font-size:12px;font-weight:600;color:var(--muted)}
+  .delta{display:inline-flex;align-items:center;gap:3px;margin-top:8px;padding:2px 7px;border-radius:999px;font-size:10.6px;font-weight:700;background:var(--success-soft);color:var(--success)}
+  .delta svg{width:9px;height:9px}
+  .delta.is-flat{background:var(--surface-2);color:var(--muted)}
+  .delta.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .delta.is-danger{background:var(--danger-soft);color:var(--danger)}
+  .spark{position:absolute;right:13px;bottom:11px;width:56px;height:24px;opacity:.85}
+  .spark .line{fill:none;stroke:var(--brand);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .spark .fill{fill:var(--brand-wash);stroke:none}
+  .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+  .col-5{grid-column:span 5}.col-6{grid-column:span 6}.col-7{grid-column:span 7}.col-8{grid-column:span 8}.col-4{grid-column:span 4}.col-12{grid-column:span 12}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;min-width:0}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:17px 19px 0}
+  .card-title{font-family:var(--font-display);font-weight:400;font-size:19px;line-height:1.2;letter-spacing:-.008em;margin:0 0 3px}
+  .card-sub{margin:0;font-size:12.3px;color:var(--muted)}
+  .card-body{padding:15px 19px 19px;flex:1;min-width:0}
+  .card-link{flex:none;font-size:12.2px;font-weight:600;color:var(--brand);white-space:nowrap;padding-top:3px}
+  .line-chart{width:100%;height:190px;display:block;overflow:visible}
+  .line-chart .grid-line{stroke:var(--line);stroke-width:1}
+  .line-chart .area{fill:var(--brand-wash);stroke:none}
+  .line-chart .line{fill:none;stroke:var(--brand);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .line-chart .dot{fill:var(--surface);stroke:var(--brand);stroke-width:2.6}
+  .x-labels{display:flex;justify-content:space-between;gap:8px;margin-top:9px;font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bar-list{display:grid;gap:13px}
+  .bar-row{display:grid;gap:6px}
+  .bar-row-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .bar-row-top strong{font-size:12.6px;font-weight:600;color:var(--ink-2)}
+  .bar-row-top span{font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+  .bar-row-top span i{font-style:normal;font-size:10.4px;color:var(--faint);font-weight:600;margin-left:4px}
+  .bar-track{height:7px;border-radius:99px;background:var(--bar-track);overflow:hidden}
+  .bar-fill{display:block;height:100%;width:0;border-radius:99px;background:var(--grad-bar);transition:width 1s cubic-bezier(.22,1,.36,1),background .3s ease}
+  .bar-fill.is-signal{background:var(--grad-signal)}
+  .bar-fill.is-muted{background:var(--line-strong)}
+  .activity-bars{display:flex;align-items:flex-end;gap:9px;height:170px;padding-top:8px}
+  .abar{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+  .abar-fill{width:100%;max-width:30px;height:var(--h);min-height:4px;border-radius:6px 6px 3px 3px;background:var(--grad-bar);transition:height .9s cubic-bezier(.22,1,.36,1)}
+  .abar span{font-size:10.4px;font-weight:600;color:var(--muted)}
+  .chart-note{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:11.4px;color:var(--muted);line-height:1.45}
+  .chart-note svg{width:13px;height:13px;flex:none;color:var(--brand)}
+  .chart-note b{color:var(--ink);font-weight:600}
+  .tag{font-size:9.6px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:5px;background:var(--brand-soft);color:var(--brand-deep)}
+  .tag.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .tag.is-success{background:var(--success-soft);color:var(--success)}
+  .toast{position:fixed;left:50%;bottom:26px;z-index:90;transform:translate(-50%,16px);background:var(--toast-bg);color:var(--toast-fg);padding:11px 19px;border-radius:11px;font-size:13px;font-weight:500;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:1180px){.col-5,.col-7,.col-6,.col-8,.col-4{grid-column:span 12}}
+  @media (max-width:1024px){:root{--sidebar-w:0px}.shell{grid-template-columns:1fr}.sidebar{position:fixed;left:0;top:0;width:280px;transform:translateX(-100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:var(--shadow-pop)}.sidebar.is-open{transform:none}.burger{display:grid}.scrim{position:fixed;inset:0;z-index:39;background:rgba(12,15,21,.42);opacity:0;pointer-events:none;transition:opacity .3s}.scrim.is-on{opacity:1;pointer-events:auto}.content{padding:20px 18px 40px}.topbar{padding:10px 18px}}
+  @media (max-width:640px){.welcome-actions{width:100%}.welcome-actions .btn{flex:1;justify-content:center}.avatar-btn .who,.avatar-btn .caret{display:none}.avatar-btn{padding:3px}.search kbd{display:none}.search input{padding-right:14px}.stats{grid-template-columns:1fr 1fr}.stat{padding:14px}.stat-val{font-size:23px}.spark{display:none}.card-head{padding:15px 15px 0}.card-body{padding:13px 15px 16px}.dropdown{width:min(308px,calc(100vw - 32px))}.dd-profile{width:min(250px,calc(100vw - 32px))}.activity-bars{height:145px;gap:7px}}
+  @media (max-width:430px){.stats{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}}
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><ellipse cx="20" cy="20" rx="17" ry="8.5" transform="rotate(-30 20 20)" stroke="currentColor" stroke-width="1.5" opacity=".42"/><ellipse cx="20" cy="20" rx="17" ry="8.5" transform="rotate(30 20 20)" stroke="currentColor" stroke-width="1.5" opacity=".42"/><circle cx="20" cy="20" r="5.4" fill="currentColor"/></svg>
+      <span class="logo-text"><b>WASL</b><small>Learn · Build · Grow</small></span>
+    </div>
+    <div class="admin-badge"><span class="dot"></span>Admin console</div>
+    <nav class="side-scroll" aria-label="Primary">
+      <div class="nav-group">
+        <span class="nav-label">Overview</span>
+        <a class="nav-item" href="admin-dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>Admin overview</a>
+        <a class="nav-item" href="admin-users.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="9" cy="8.2" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11a3 3 0 0 0 0-6"/><path d="M21 20a5.5 5.5 0 0 0-4-5.3"/></svg>Users <span class="nav-count">10</span></a>
+        <a class="nav-item" href="admin-content.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Content <span class="nav-count">64</span></a>
+        <a class="nav-item" href="admin-moderation.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l7 3v5.2c0 4.4-3 7.8-7 8.8-4-1-7-4.4-7-8.8V6.5z"/><path d="M9.5 12l2 2 3.5-3.5"/></svg>Moderation <span class="nav-count">6</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Platform</span>
+        <a class="nav-item" href="admin-projects.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Projects <span class="nav-count">27</span></a>
+        <a class="nav-item" href="admin-courses.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h7.5a2 2 0 0 1 2 2V20a1.8 1.8 0 0 0-1.8-1.8H4z"/><path d="M20 5.5h-3.5a2 2 0 0 0-2 2V20a1.8 1.8 0 0 1 1.8-1.8H20z"/></svg>Courses <span class="nav-count">5</span></a>
+        <a class="nav-item" href="admin-shorts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2.4"/><path d="M10.4 9.2l4.4 2.8-4.4 2.8z"/></svg>Shorts &amp; videos <span class="nav-count">6</span></a>
+        <a class="nav-item" href="admin-assessments.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5H7.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2H15"/><path d="M9 3.5h6v2.6H9z"/><path d="M9 12l2 2 4-4"/></svg>Assessments <span class="nav-count">4</span></a>
+        <a class="nav-item" href="admin-jobs.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="11" rx="2"/><path d="M8.5 7.5V5.8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.7"/><path d="M3.5 11.5h17"/></svg>Jobs <span class="nav-count">4</span></a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">System</span>
+        <a class="nav-item is-active" href="admin-analytics.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20V10M9.5 20V4M15 20v-7M20.5 20V7"/></svg>Platform analytics</a>
+        <a class="nav-item" href="admin-settings.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.6a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.3a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.5a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.3a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+        <a class="nav-item" href="admin-audit.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M15 3.5V8h4"/><path d="M8.5 12h7M8.5 15.5h7"/></svg>Audit log</a>
+      </div>
+    </nav>
+    <div class="side-foot"><span class="model-dot" aria-hidden="true"></span><span>Analytics <b>live</b> · updated 5m ago</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg><input type="search" placeholder="Search analytics…" aria-label="Search" /><kbd>⌘K</kbd></div>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.2 12h2.4M19.4 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg></button>
+        <div class="dd-wrap">
+          <button class="icon-btn" id="notifBtn" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2.2 6.5-2.2 6.5h16.4S18 13.5 18 8.5z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg><span class="badge-dot" aria-hidden="true"></span></button>
+          <div class="dropdown" id="notifDD" role="menu" aria-label="Notifications">
+            <div class="dd-head">Admin alerts <a href="#">Mark all read</a></div>
+            <div class="dd-item"><span class="dd-ico is-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><div class="dd-txt"><p>Daily active users reached a new high — <b>+14%</b>.</p><time>15 minutes ago</time></div></div>
+            <div class="dd-sep"></div><button class="dd-link" type="button">View all alerts</button>
+          </div>
+        </div>
+        <div class="dd-wrap">
+          <button class="avatar-btn" id="profileBtn" type="button" aria-label="Account menu" aria-expanded="false"><span class="avatar is-admin" aria-hidden="true">AD</span><span class="who"><b>Omar Farouk</b><small>Super admin</small></span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></button>
+          <div class="dropdown dd-profile" id="profileDD" role="menu" aria-label="Account">
+            <div class="me"><span class="avatar is-admin" aria-hidden="true">AD</span><div><b>Omar Farouk</b><small>admin@wasl.app</small></div></div>
+            <div class="dd-sep"></div>
+            <div class="dd-menu">
+              <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg> Admin profile</button>
+              <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M5.8 18.2l1.6-1.6M16.6 7.4l1.6-1.6"/></svg> Settings</button>
+            </div>
+            <div class="dd-sep"></div>
+            <div class="dd-menu"><button type="button" class="is-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5H18a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg> Sign out</button></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Admin · Platform analytics</p>
+          <h1>Platform <em>analytics</em>.</h1>
+          <p>System-wide metrics across users, content, engagement and growth. Data refreshes every 5 minutes.</p>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn btn-ghost" type="button" id="rangeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="14" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg>Last 90 days</button>
+          <button class="btn btn-primary" type="button" id="exportBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Export report</button>
+        </div>
+      </div>
+
+      <section class="stats" aria-label="Platform metrics">
+        <article class="stat"><div class="stat-top"><span class="stat-label">Total users</span><span class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="9" cy="8.2" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11a3 3 0 0 0 0-6"/><path d="M21 20a5.5 5.5 0 0 0-4-5.3"/></svg></span></div><div class="stat-val">48,204</div><span class="delta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>12% this quarter</span><svg class="spark" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 20 L9 17 L18 18 L27 12 L36 14 L45 8 L54 9 L64 4 L64 26 L0 26 Z"/><path class="line" d="M0 20 L9 17 L18 18 L27 12 L36 14 L45 8 L54 9 L64 4"/></svg></article>
+        <article class="stat"><div class="stat-top"><span class="stat-label">Daily active users</span><span class="stat-ico is-signal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg></span></div><div class="stat-val">12,840</div><span class="delta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>+14% vs last week</span><svg class="spark" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 21 L9 20 L18 19 L27 16 L36 17 L45 13 L54 12 L64 10 L64 26 L0 26 Z"/><path class="line" d="M0 21 L9 20 L18 19 L27 16 L36 17 L45 13 L54 12 L64 10"/></svg></article>
+        <article class="stat"><div class="stat-top"><span class="stat-label">Content published</span><span class="stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span></div><div class="stat-val">3,412</div><span class="delta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>248 this month</span><svg class="spark" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 18 L9 19 L18 14 L27 16 L36 11 L45 13 L54 8 L64 9 L64 26 L0 26 Z"/><path class="line" d="M0 18 L9 19 L18 14 L27 16 L36 11 L45 13 L54 8 L64 9"/></svg></article>
+        <article class="stat"><div class="stat-top"><span class="stat-label">Shorts views</span><span class="stat-ico is-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2.4"/><path d="M10.4 9.2l4.4 2.8-4.4 2.8z"/></svg></span></div><div class="stat-val">2.8<small>M</small></div><span class="delta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>22% this month</span><svg class="spark" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 19 L9 18 L18 16 L27 15 L36 12 L45 12 L54 9 L64 7 L64 26 L0 26 Z"/><path class="line" d="M0 19 L9 18 L18 16 L27 15 L36 12 L45 12 L54 9 L64 7"/></svg></article>
+        <article class="stat"><div class="stat-top"><span class="stat-label">Course completions</span><span class="stat-ico is-signal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span></div><div class="stat-val">8,916</div><span class="delta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>8% this quarter</span><svg class="spark" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 10 L9 12 L18 10 L27 14 L36 12 L45 16 L54 14 L64 17 L64 26 L0 26 Z"/><path class="line" d="M0 10 L9 12 L18 10 L27 14 L36 12 L45 16 L54 14 L64 17"/></svg></article>
+      </section>
+
+      <div class="grid" style="margin-bottom:18px">
+        <section class="card col-7" aria-labelledby="growthTitle">
+          <div class="card-head"><div><h2 class="card-title" id="growthTitle">User growth</h2><p class="card-sub">Cumulative registered users</p></div><span class="tag is-success">+12%</span></div>
+          <div class="card-body">
+            <svg class="line-chart" viewBox="0 0 520 200" preserveAspectRatio="none" role="img" aria-label="User growth from September to December">
+              <line class="grid-line" x1="0" y1="40" x2="520" y2="40"/><line class="grid-line" x1="0" y1="80" x2="520" y2="80"/><line class="grid-line" x1="0" y1="120" x2="520" y2="120"/><line class="grid-line" x1="0" y1="160" x2="520" y2="160"/>
+              <path class="area" d="M20 148 L180 130 L340 108 L500 78 L500 200 L20 200 Z"/>
+              <path class="line" d="M20 148 L180 130 L340 108 L500 78"/>
+              <circle class="dot" cx="20" cy="148" r="4"/><circle class="dot" cx="180" cy="130" r="4"/><circle class="dot" cx="340" cy="108" r="4"/><circle class="dot" cx="500" cy="78" r="4"/>
+            </svg>
+            <div class="x-labels"><span>Sep · 38k</span><span>Oct · 41k</span><span>Nov · 45k</span><span>Dec · 48k</span></div>
+          </div>
+        </section>
+
+        <section class="card col-5" aria-labelledby="activityTitle">
+          <div class="card-head"><div><h2 class="card-title" id="activityTitle">Daily activity</h2><p class="card-sub">Active users this week</p></div><span class="tag">Weekly</span></div>
+          <div class="card-body">
+            <div class="activity-bars" aria-label="Active users per day this week">
+              <div class="abar"><span class="abar-fill" style="--h:64%"></span><span>Mon</span></div>
+              <div class="abar"><span class="abar-fill" style="--h:78%"></span><span>Tue</span></div>
+              <div class="abar"><span class="abar-fill" style="--h:56%"></span><span>Wed</span></div>
+              <div class="abar"><span class="abar-fill" style="--h:88%"></span><span>Thu</span></div>
+              <div class="abar"><span class="abar-fill" style="--h:74%"></span><span>Fri</span></div>
+              <div class="abar"><span class="abar-fill" style="--h:60%"></span><span>Sat</span></div>
+              <div class="abar"><span class="abar-fill" style="--h:42%"></span><span>Sun</span></div>
+            </div>
+            <div class="chart-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8.2v.1"/></svg>Peak day is Thursday with <b>12,840 active users</b>.</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid" style="margin-bottom:18px">
+        <section class="card col-6" aria-labelledby="contentTitle">
+          <div class="card-head"><div><h2 class="card-title" id="contentTitle">Content by type</h2><p class="card-sub">Published items across the platform</p></div><a class="card-link" href="admin-content.html">Details →</a></div>
+          <div class="card-body">
+            <div class="bar-list">
+              <div class="bar-row"><div class="bar-row-top"><strong>Shorts & videos</strong><span>1,420 <i>42%</i></span></div><div class="bar-track"><span class="bar-fill" data-w="42"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Courses</strong><span>680 <i>20%</i></span></div><div class="bar-track"><span class="bar-fill" data-w="20"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Projects</strong><span>540 <i>16%</i></span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="16"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Assessments</strong><span>460 <i>13%</i></span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="13"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Jobs</strong><span>312 <i>9%</i></span></div><div class="bar-track"><span class="bar-fill is-muted" data-w="9"></span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card col-6" aria-labelledby="topTitle">
+          <div class="card-head"><div><h2 class="card-title" id="topTitle">Top courses</h2><p class="card-sub">By learner count</p></div><a class="card-link" href="admin-courses.html">All courses →</a></div>
+          <div class="card-body">
+            <div class="bar-list">
+              <div class="bar-row"><div class="bar-row-top"><strong>Responsive Web Design</strong><span>9.1k</span></div><div class="bar-track"><span class="bar-fill" data-w="100"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Python for Data Analysis</strong><span>8.2k</span></div><div class="bar-track"><span class="bar-fill" data-w="90"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>SQL Fundamentals</strong><span>6.4k</span></div><div class="bar-track"><span class="bar-fill" data-w="70"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Design Systems 101</strong><span>3.3k</span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="36"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>JavaScript Deep Dive</strong><span>2.1k</span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="23"></span></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid">
+        <section class="card col-6" aria-labelledby="deviceTitle">
+          <div class="card-head"><div><h2 class="card-title" id="deviceTitle">Traffic by device</h2><p class="card-sub">Where users access WASL</p></div></div>
+          <div class="card-body">
+            <div class="bar-list">
+              <div class="bar-row"><div class="bar-row-top"><strong>Mobile</strong><span>64%</span></div><div class="bar-track"><span class="bar-fill" data-w="64"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Desktop</strong><span>28%</span></div><div class="bar-track"><span class="bar-fill" data-w="28"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Tablet</strong><span>8%</span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="8"></span></div></div>
+            </div>
+            <div class="chart-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8.2v.1"/></svg>Mobile traffic grew <b>+18%</b> this quarter.</div>
+          </div>
+        </section>
+
+        <section class="card col-6" aria-labelledby="regionTitle">
+          <div class="card-head"><div><h2 class="card-title" id="regionTitle">Users by region</h2><p class="card-sub">Geographic distribution</p></div></div>
+          <div class="card-body">
+            <div class="bar-list">
+              <div class="bar-row"><div class="bar-row-top"><strong>Middle East & Africa</strong><span>18.2k <i>38%</i></span></div><div class="bar-track"><span class="bar-fill" data-w="38"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Asia Pacific</strong><span>13.4k <i>28%</i></span></div><div class="bar-track"><span class="bar-fill" data-w="28"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Europe</strong><span>9.6k <i>20%</i></span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="20"></span></div></div>
+              <div class="bar-row"><div class="bar-row-top"><strong>Americas</strong><span>7.0k <i>14%</i></span></div><div class="bar-track"><span class="bar-fill is-signal" data-w="14"></span></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  const $=(s,r=document)=>r.querySelector(s);
+  const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+  const rootEl=document.documentElement,themeToggle=$('#themeToggle');
+  function applyTheme(theme){rootEl.setAttribute('data-theme',theme);themeToggle.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');try{localStorage.setItem('wasl-theme',theme);}catch(e){}}
+  themeToggle.addEventListener('click',()=>applyTheme(rootEl.getAttribute('data-theme')==='dark'?'light':'dark'));
+  applyTheme(rootEl.getAttribute('data-theme')||'light');
+  let toastTimer;
+  function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('is-on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('is-on'),2600);}
+  const notifBtn=$('#notifBtn'),notifDD=$('#notifDD'),profileBtn=$('#profileBtn'),profileDD=$('#profileDD');
+  function closeAll(){[[notifBtn,notifDD],[profileBtn,profileDD]].forEach(([b,d])=>{d.classList.remove('is-open');b.setAttribute('aria-expanded','false');});}
+  function bindDropdown(btn,dd){btn.addEventListener('click',(e)=>{e.stopPropagation();const open=dd.classList.contains('is-open');closeAll();if(!open){dd.classList.add('is-open');btn.setAttribute('aria-expanded','true');}});}
+  bindDropdown(notifBtn,notifDD);bindDropdown(profileBtn,profileDD);
+  document.addEventListener('click',(e)=>{if(!e.target.closest('.dd-wrap'))closeAll();});
+  document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeAll();});
+  const burger=$('#burger'),sidebar=$('#sidebar'),scrim=$('#scrim');
+  function setSidebar(open){sidebar.classList.toggle('is-open',open);scrim.classList.toggle('is-on',open);burger.setAttribute('aria-expanded',String(open));}
+  burger.addEventListener('click',()=>setSidebar(!sidebar.classList.contains('is-open')));
+  scrim.addEventListener('click',()=>setSidebar(false));
+  document.addEventListener('keydown',(e)=>{if(e.key==='Escape')setSidebar(false);});
+  $$('.nav-item',sidebar).forEach(item=>item.addEventListener('click',()=>{if(window.innerWidth<=1024)setSidebar(false);}));
+
+  function fillBars(){$$('.bar-fill[data-w]').forEach(el=>{const w=el.dataset.w;if(w==null)return;requestAnimationFrame(()=>{el.style.width=w+'%';});});}
+  if(document.readyState==='complete') fillBars(); else window.addEventListener('load',fillBars);
+
+  $('#rangeBtn').addEventListener('click',()=>toast('Date range: Last 90 days'));
+  $('#exportBtn').addEventListener('click',()=>toast('Exporting analytics report…'));
+  const si=$('.search input');document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();si.focus();si.select();}});
+})();
+</script>
+</body>
+</html>
