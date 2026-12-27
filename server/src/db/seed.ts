@@ -13,6 +13,25 @@ export async function seedDatabase(store: WaslStore): Promise<void> {
     { name: 'STUDENT', description: 'Learner discovering assessments, submitting attempts, and tracking progress.' },
   ];
 
+  const aminaCand = (await store.listCandidates()).find((c) => c.email === 'amina@wasl.app');
+  const bilalCand = (await store.listCandidates()).find((c) => c.email === 'bilal.k@example.com');
+  if (aminaCand) {
+    await store.createInterview({
+      candidateId: aminaCand.id, role: 'Frontend Engineer',
+      type: 'Portfolio Review', interviewer: 'Hana Rahman',
+      day: '27', month: 'DEC', time: '10:00', duration: '45 min',
+      meetingRoom: 'meet.wasl.app/techcorp-front-01', status: 'today',
+    });
+  }
+  if (bilalCand) {
+    await store.createInterview({
+      candidateId: bilalCand.id, role: 'Backend Engineer',
+      type: 'Technical Screen', interviewer: 'Omar Farouk',
+      day: '29', month: 'DEC', time: '14:30', duration: '60 min',
+      meetingRoom: 'meet.wasl.app/techcorp-back-02', status: 'scheduled',
+    });
+  }
+
   const roleIds = new Map<RoleName, number>();
   for (const def of roleDefinitions) {
     let existing = await store.findRoleByName(def.name);
@@ -27,6 +46,7 @@ export async function seedDatabase(store: WaslStore): Promise<void> {
     // Courses still get seeded idempotently
     await seedCourses(store);
     await seedProjects(store);
+    await seedModeration(store);
     // Auto-enroll the seeded learner if present
     const learner = existingUsers.find((u) => u.email === 'amina@wasl.app');
     if (learner) {
@@ -284,6 +304,7 @@ export async function seedDatabase(store: WaslStore): Promise<void> {
     status: 'OPEN',
     ownerId: hr.id,
     description: 'Build accessible, responsive learning dashboards and interactive assessment flows.',
+    salary: '$4,000 – $5,500',
   });
   const job2 = await store.createJob({
     title: 'Backend Engineer (Node.js + PostgreSQL)',
@@ -293,24 +314,23 @@ export async function seedDatabase(store: WaslStore): Promise<void> {
     status: 'OPEN',
     ownerId: hr.id,
     description: 'Design resilient REST APIs, relational schemas, and secure authentication services.',
+    salary: '$3,500 – $4,800',
   });
 
   await store.createCandidate({
-    jobId: job1.id,
-    name: 'Amina Yusuf',
-    email: 'amina@wasl.app',
-    roleTitle: 'Frontend Engineer',
-    stage: 'INTERVIEW',
-    matchScore: 94,
+    jobId: job1.id, name: 'Amina Yusuf', email: 'amina@wasl.app',
+    roleTitle: 'Frontend Engineer', stage: 'INTERVIEW', matchScore: 94, testScore: 100,
+    skills: ['React', 'TypeScript', 'Tailwind'], location: 'Tashkent',
+    availability: 'Open to offers',
+    gradient: 'linear-gradient(135deg,#1D3E8F,#6C8BF5)',
     notes: 'Scored 100% on React Hooks & State Architecture.',
   });
   await store.createCandidate({
-    jobId: job2.id,
-    name: 'Bilal Karimov',
-    email: 'bilal.k@example.com',
-    roleTitle: 'Backend Engineer',
-    stage: 'ASSESSMENT',
-    matchScore: 86,
+    jobId: job2.id, name: 'Bilal Karimov', email: 'bilal.k@example.com',
+    roleTitle: 'Backend Engineer', stage: 'ASSESSMENT', matchScore: 86, testScore: 88,
+    skills: ['PostgreSQL', 'Node.js', 'TypeORM'], location: 'Samarkand',
+    availability: '2 weeks notice',
+    gradient: 'linear-gradient(135deg,#C6782B,#E9B478)',
     notes: 'Strong SQL indexing background.',
   });
 
@@ -326,6 +346,7 @@ export async function seedDatabase(store: WaslStore): Promise<void> {
 
   await seedCourses(store);
   await seedProjects(store);
+  await seedModeration(store);
 
   // Auto-enroll Amina
   for (const slug of ['sql-fundamentals', 'react-ts-foundations']) {
@@ -536,4 +557,41 @@ async function seedProjects(store: WaslStore): Promise<void> {
       await store.createChecklistItem({ projectId: p.id, label: def.checklist[i], position: i + 1 });
     }
   }
+}
+
+async function seedModeration(store: WaslStore): Promise<void> {
+  const existing = await store.listModerationReports();
+  if (existing.length > 0) return;
+
+  const amina = (await store.listUsers()).find((u) => u.email === 'amina@wasl.app');
+  const projects = await store.listProjects();
+  const firstProject = projects[0];
+
+  await store.createModerationReport({
+    reporterId: amina?.id ?? null,
+    targetType: 'Short',
+    targetTitle: 'React useEffect cleanup in 45s',
+    reason: 'Incorrect information',
+    excerpt: 'The video claims cleanup only runs on unmount, which is inaccurate.',
+    status: 'pending',
+  });
+
+  await store.createModerationReport({
+    reporterId: null,
+    targetType: 'Project',
+    targetId: firstProject?.id ?? null,
+    targetTitle: firstProject?.title ?? 'Analytics Dashboard with Charts',
+    reason: 'Automated content check',
+    excerpt: 'Duplicate submission pattern detected by anti-plagiarism check.',
+    status: 'flagged',
+  });
+
+  await store.createModerationReport({
+    reporterId: amina?.id ?? null,
+    targetType: 'Short',
+    targetTitle: 'CSS Grid Tricks',
+    reason: 'Spam or promotional',
+    excerpt: 'External paid course link included in the caption.',
+    status: 'resolved',
+  });
 }

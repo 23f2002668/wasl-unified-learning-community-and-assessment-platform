@@ -52,6 +52,8 @@ import { AdminJobsPage } from './pages/admin/AdminJobsPage.tsx';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage.tsx';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage.tsx';
 import { AdminAuditPage } from './pages/admin/AdminAuditPage.tsx';
+import { AdminProfilePage } from './pages/admin/AdminProfilePage.tsx';
+import { AdminUsersNewPage } from './pages/admin/AdminUsersNewPage.tsx';
 
 export default function App() {
   return (
@@ -109,6 +111,8 @@ export default function App() {
             <Route path="/admin/analytics" element={<Shell portal="admin"><AdminAnalyticsPage /></Shell>} />
             <Route path="/admin/settings" element={<Shell portal="admin"><AdminSettingsPage /></Shell>} />
             <Route path="/admin/audit" element={<Shell portal="admin"><AdminAuditPage /></Shell>} />
+            <Route path="/admin/profile" element={<AdminProfilePage />} />
+            <Route path="/admin/users/new" element={<AdminUsersNewPage />} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

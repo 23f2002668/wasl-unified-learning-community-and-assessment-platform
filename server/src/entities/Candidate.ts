@@ -43,6 +43,21 @@ export class Candidate {
   @Column({ type: 'text', nullable: true })
   notes!: string | null;
 
+  @Column({ type: 'integer', default: 0 })
+  testScore!: number;
+
+  @Column({ type: 'text', array: true, default: '{}' })
+  skills!: string[];
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  location!: string | null;
+
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  availability!: string | null;
+
+  @Column({ type: 'varchar', length: 255, default: 'linear-gradient(135deg,#1D3E8F,#6C8BF5)' })
+  gradient!: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

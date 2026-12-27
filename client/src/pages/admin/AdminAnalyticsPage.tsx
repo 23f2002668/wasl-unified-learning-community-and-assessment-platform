@@ -1,64 +1,133 @@
+import { useEffect, useState } from 'react';
 import { BarChartWeekly, HorizontalBars, LineChartSvg } from '../../components/ui/Charts.tsx';
 import { PageHeader, StatCard } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { adminFetch } from '../../lib/adminApi.ts';
+
+interface AnalyticsResponse {
+    totals: {
+        users: number;
+        courses: number;
+        projects: number;
+        jobs: number;
+        assessments: number;
+        shorts: number;
+    };
+    recent: {
+        users: number;
+    };
+    status: {
+        publishedCourses: number;
+        draftCourses: number;
+        archivedCourses: number;
+        openJobs: number;
+        pausedJobs: number;
+        closedJobs: number;
+        publishedAssessments: number;
+        draftAssessments: number;
+        publishedShorts: number;
+    };
+}
 
 export function AdminAnalyticsPage() {
-  return (
-    <div className="space-y-6 animate-rise">
-      <PageHeader
-        eyebrow="Platform Telemetry"
-        title="System"
-        accent="Analytics"
-        subtitle="Monitor learner growth, daily activity, top courses, and regional distribution."
-      />
+    const { showToast } = useToast();
+    const [stats, setStats] = useState<AnalyticsResponse | null>(null);
+    const [loading, setLoading] = useState(true);
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        <StatCard label="Registered Users" value="4,812" delta="+14%" spark={[2600, 3100, 3550, 4020, 4410, 4812]} />
-        <StatCard label="Daily Active" value="1,340" delta="+9%" spark={[820, 940, 1020, 1140, 1260, 1340]} sparkColor="var(--success)" />
-        <StatCard label="Completion Rate" value="76%" delta="+5%" spark={[62, 66, 68, 71, 74, 76]} sparkColor="var(--signal)" />
-        <StatCard label="Assessments Taken" value="9.4k" delta="+21%" spark={[4.2, 5.1, 6.2, 7.1, 8.3, 9.4]} />
-        <StatCard label="Avg Session" value="28m" delta="+2m" spark={[21, 22, 24, 25, 27, 28]} sparkColor="var(--success)" />
-      </div>
+    useEffect(() => {
+        let alive = true;
+        adminFetch<AnalyticsResponse>('/analytics')
+            .then((data) => { if (alive) setStats(data); })
+            .catch((e) => showToast(e instanceof Error ? e.message : 'Failed to load analytics', 'danger'))
+            .finally(() => { if (alive) setLoading(false); });
+        return () => { alive = false; };
+    }, [showToast]);
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="wasl-card-flat p-6 lg:col-span-2">
-          <h2 className="font-display text-[26px] leading-tight mb-2">User Growth</h2>
-          <LineChartSvg labels={['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']} values={[2400, 2950, 3420, 3890, 4340, 4812]} />
-        </section>
-        <section className="wasl-card-flat p-6">
-          <h2 className="font-display text-[26px] leading-tight mb-2">Daily Activity (k)</h2>
-          <BarChartWeekly
-            unit="k"
-            items={[
-              { label: 'Mon', value: 1.2 },
-              { label: 'Tue', value: 1.4 },
-              { label: 'Wed', value: 1.3 },
-              { label: 'Thu', value: 1.7 },
-              { label: 'Fri', value: 1.5 },
-              { label: 'Sat', value: 0.9 },
-              { label: 'Sun', value: 0.8 },
-            ]}
-          />
-        </section>
-      </div>
+    if (loading || !stats) {
+        return <div className="text-center py-12" style={{ color: 'var(--muted)' }}>Loading analytics…</div>;
+    }
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-        <section className="wasl-card-flat p-5">
-          <h3 className="font-display text-[22px] mb-3">Content by Type</h3>
-          <HorizontalBars items={[{ label: 'Courses', value: 38 }, { label: 'Shorts', value: 44 }, { label: 'Projects', value: 18 }]} />
-        </section>
-        <section className="wasl-card-flat p-5">
-          <h3 className="font-display text-[22px] mb-3">Top Courses</h3>
-          <HorizontalBars tone="success" items={[{ label: 'Responsive Web', value: 88 }, { label: 'React & TS', value: 76 }, { label: 'SQL Design', value: 64 }]} />
-        </section>
-        <section className="wasl-card-flat p-5">
-          <h3 className="font-display text-[22px] mb-3">Traffic by Device</h3>
-          <HorizontalBars tone="signal" items={[{ label: 'Desktop', value: 62 }, { label: 'Mobile', value: 31 }, { label: 'Tablet', value: 7 }]} />
-        </section>
-        <section className="wasl-card-flat p-5">
-          <h3 className="font-display text-[22px] mb-3">Users by Region</h3>
-          <HorizontalBars items={[{ label: 'Central Asia', value: 52 }, { label: 'MENA', value: 26 }, { label: 'Europe', value: 22 }]} />
-        </section>
-      </div>
-    </div>
-  );
+    const { totals, status, recent } = stats;
+    const totalContent = totals.courses + totals.shorts + totals.projects;
+    const courseStatusBars = [
+        { label: 'Published', value: status.publishedCourses },
+        { label: 'Draft', value: status.draftCourses },
+        { label: 'Archived', value: status.archivedCourses },
+    ];
+    const jobStatusBars = [
+        { label: 'Open', value: status.openJobs },
+        { label: 'Paused', value: status.pausedJobs },
+        { label: 'Closed', value: status.closedJobs },
+    ];
+    const contentBars = [
+        { label: 'Courses', value: totals.courses },
+        { label: 'Shorts', value: totals.shorts },
+        { label: 'Projects', value: totals.projects },
+        { label: 'Assessments', value: totals.assessments },
+    ];
+    const assessmentBars = [
+        { label: 'Published', value: status.publishedAssessments },
+        { label: 'Draft', value: status.draftAssessments },
+    ];
+
+    return (
+        <div className="space-y-6 animate-rise">
+            <PageHeader
+                eyebrow="Platform Telemetry"
+                title="System"
+                accent="Analytics"
+                subtitle="Aggregate counts across users, learning catalogues, assessment bank, and partner jobs."
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                <StatCard label="Registered Users" value={String(totals.users)} sub={`+${recent.users} this week`} />
+                <StatCard label="Courses" value={String(totals.courses)} sub={`${status.publishedCourses} published`} />
+                <StatCard label="Projects" value={String(totals.projects)} sub="portfolio tracks" />
+                <StatCard label="Assessments" value={String(totals.assessments)} sub={`${status.publishedAssessments} live`} />
+                <StatCard label="Jobs" value={String(totals.jobs)} sub={`${status.openJobs} open`} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <section className="wasl-card-flat p-6 lg:col-span-2">
+                    <h2 className="font-display text-[26px] leading-tight mb-2">Content Volume</h2>
+                    {totalContent === 0 ? (
+                        <div className="text-center py-8 text-[13px]" style={{ color: 'var(--muted)' }}>
+                            No published content yet.
+                        </div>
+                    ) : (
+                        <LineChartSvg
+                            labels={['Courses', 'Shorts', 'Projects', 'Assessments']}
+                            values={[totals.courses, totals.shorts, totals.projects, totals.assessments]}
+                        />
+                    )}
+                </section>
+                <section className="wasl-card-flat p-6">
+                    <h2 className="font-display text-[26px] leading-tight mb-2">Course Status</h2>
+                    <BarChartWeekly unit="" items={courseStatusBars.map((b) => ({ label: b.label.slice(0, 3), value: b.value }))} />
+                </section>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+                <section className="wasl-card-flat p-5">
+                    <h3 className="font-display text-[22px] mb-3">Content by Type</h3>
+                    <HorizontalBars items={contentBars} />
+                </section>
+                <section className="wasl-card-flat p-5">
+                    <h3 className="font-display text-[22px] mb-3">Job Status</h3>
+                    <HorizontalBars tone="success" items={jobStatusBars} />
+                </section>
+                <section className="wasl-card-flat p-5">
+                    <h3 className="font-display text-[22px] mb-3">Assessment Status</h3>
+                    <HorizontalBars tone="signal" items={assessmentBars} />
+                </section>
+                <section className="wasl-card-flat p-5">
+                    <h3 className="font-display text-[22px] mb-3">Shorts</h3>
+                    <HorizontalBars items={[
+                        { label: 'Total', value: totals.shorts },
+                        { label: 'Published', value: status.publishedShorts },
+                    ]} />
+                </section>
+            </div>
+        </div>
+    );
 }

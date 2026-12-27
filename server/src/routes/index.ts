@@ -10,6 +10,9 @@ import { adminRouter } from './admin.routes.ts';
 import { coursesRouter } from './courses.routes.ts';
 import { projectsRouter } from './projects.routes.ts';
 import { careerRouter } from './career.routes.ts';
+import { profileRouter } from './profile.routes.ts';
+import { shortsRouter } from './shorts.routes.ts';
+import { peerReviewRouter } from './peer-review.routes.ts';
 
 export const apiRouter = Router();
 
@@ -24,3 +27,6 @@ apiRouter.use('/admin', adminRouter);
 apiRouter.use('/courses', coursesRouter);
 apiRouter.use('/projects', projectsRouter);
 apiRouter.use('/career', careerRouter);
+apiRouter.use('/profile', profileRouter);
+apiRouter.use('/shorts', shortsRouter);
+apiRouter.use('/peer-review', peerReviewRouter);

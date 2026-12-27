@@ -32,6 +32,9 @@ export class Job {
   @Column({ name: 'employment_type', type: 'varchar', length: 60, default: 'Full-time' })
   employmentType!: string;
 
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  salary!: string | null;
+
   @Column({ type: 'varchar', length: 24, default: 'OPEN' })
   status!: JobStatus;
 

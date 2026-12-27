@@ -67,7 +67,6 @@ export function CareerPage() {
     const [cat, setCat] = useState<'All' | string>('All');
     const [query, setQuery] = useState('');
     const [mode, setMode] = useState<'All' | 'Remote' | 'Hybrid' | 'Onsite'>('All');
-    const [minMatch, setMinMatch] = useState(70);
     const [saved, setSaved] = useState<Record<number, boolean>>({});
     const [selected, setSelected] = useState<JobRow | null>(null);
 
@@ -86,7 +85,7 @@ export function CareerPage() {
                 setJobs(data.filter((j) => j.status === 'OPEN').map((j) => ({
                     ...j,
                     initials: j.initials ?? j.title.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
-                    match: j.match ?? 85,
+                    match: j.match ?? 0,
                 })));
                 setError(null);
             } catch (e) {
@@ -110,11 +109,10 @@ export function CareerPage() {
         return jobs.filter((j) => {
             if (cat !== 'All' && j.department !== cat) return false;
             if (mode !== 'All' && modeFromLocation(j.location) !== mode) return false;
-            if ((j.match ?? 0) < minMatch) return false;
             if (q && !`${j.title} ${j.department} ${j.description} ${j.location}`.toLowerCase().includes(q)) return false;
             return true;
         }).sort((a, b) => (b.match ?? 0) - (a.match ?? 0));
-    }, [jobs, cat, query, mode, minMatch]);
+    }, [jobs, cat, query, mode]);
 
     if (loading) {
         return <div className="wasl-card-flat p-8 text-center text-[13px]" style={{ color: 'var(--muted)' }}>Loading jobs…</div>;
@@ -164,13 +162,6 @@ export function CareerPage() {
                             ))}
                         </div>
                     </div>
-                    <div>
-                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--faint)' }}>
-                            <span>Min Match</span>
-                            <span style={{ color: 'var(--brand)' }}>{minMatch}%</span>
-                        </div>
-                        <input type="range" min={50} max={94} value={minMatch} onChange={(e) => setMinMatch(Number(e.target.value))} className="w-full accent-[var(--brand)]" />
-                    </div>
                 </aside>
 
                 <div className="space-y-4 min-w-0">
@@ -181,7 +172,7 @@ export function CareerPage() {
 
                     {filtered.length === 0 ? (
                         <div className="wasl-card-flat p-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>
-                            No jobs match your filters. Try lowering the minimum match.
+                            No jobs match your filters.
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

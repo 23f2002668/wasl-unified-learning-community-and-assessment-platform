@@ -31,6 +31,8 @@ import { ProjectSubmission } from './ProjectSubmission.ts';
 import { PeerReviewRequest } from './PeerReviewRequest.ts';
 import { PeerReview } from './PeerReview.ts';
 import { PeerSession } from './PeerSession.ts';
+import { Interview } from './Interview.ts';
+import { ModerationReport } from './ModerationReport.ts';
 
 export {
   Role,
@@ -59,6 +61,8 @@ export {
   PeerReviewRequest,
   PeerReview,
   PeerSession,
+  Interview,
+  ModerationReport
 };
 
 export const WASL_ENTITIES = [
@@ -75,10 +79,10 @@ export const WASL_ENTITIES = [
   Job,
   Candidate,
   AuditLog,
+  Short,
   Course,
   Lesson,
   Enrollment,
-
   QuizActivity,
   Project,
   ProjectChecklistItem,
@@ -93,4 +97,6 @@ export const WASL_ENTITIES = [
   PeerReviewRequest,
   PeerReview,
   PeerSession,
+  Interview,
+  ModerationReport
 ];

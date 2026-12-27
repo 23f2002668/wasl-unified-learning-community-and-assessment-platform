@@ -6,7 +6,7 @@ export type AssessmentStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
 export type QuestionType = 'MCQ' | 'CODING' | 'SHORT_TEXT';
 export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED' | 'EXPIRED';
 export type NotificationType = 'ANNOUNCEMENT' | 'DEADLINE' | 'RESULT' | 'FEEDBACK' | 'SYSTEM';
-export type CandidateStage = 'APPLIED' | 'SCREENING' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'REJECTED';
+export type CandidateStage = 'APPLIED' | 'SCREENING' | 'ASSESSMENT' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED';
 export type JobStatus = 'OPEN' | 'PAUSED' | 'CLOSED';
 export type CourseStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced';
@@ -39,6 +39,7 @@ export interface UserProfileRecord {
   location: string | null;
   organization: string | null;
   skills: string[];
+  peerPoints: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -140,6 +141,7 @@ export interface JobRecord {
   status: JobStatus;
   ownerId: number;
   description: string;
+  salary: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -152,10 +154,32 @@ export interface CandidateRecord {
   roleTitle: string;
   stage: CandidateStage;
   matchScore: number;
+  testScore: number;
+  skills: string[];
+  location: string | null;
+  availability: string | null;
+  gradient: string;
   notes: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface InterviewRecord {
+  id: number;
+  candidateId: number;
+  role: string;
+  type: string;
+  interviewer: string;
+  day: string;
+  month: string;
+  time: string;
+  duration: string;
+  meetingRoom: string;
+  status: 'today' | 'scheduled' | 'completed';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 
 export interface AuditLogRecord {
   id: number;
@@ -225,6 +249,22 @@ export interface EnrollmentRecord {
   updatedAt: Date;
 }
 
+export interface ShortRecord {
+  id: number;
+  authorId: number;
+  title: string;
+  category: string;
+  duration: string;
+  youtubeId: string | null;
+  caption: string;
+  status: 'published' | 'draft' | 'processing';
+  views: number;
+  likes: number;
+  saves: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export function computeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'WS';
@@ -236,6 +276,30 @@ export interface QuizActivityRecord { id: number; userId: number; questionId: nu
 export interface ProjectRecord { id: number; title: string; brief: string; category: string; difficulty: string; gradient: string; position: number; deliverables: string[]; createdAt: Date; updatedAt: Date; }
 export interface ProjectChecklistItemRecord { id: number; projectId: number; label: string; position: number; }
 export interface ProjectSubmissionRecord { id: number; userId: number; projectId: number; checklistDone: number[]; repoUrl: string | null; notes: string | null; status: 'IN_PROGRESS'|'SUBMITTED'|'REVIEWED'; submittedAt: Date | null; createdAt: Date; updatedAt: Date; }
-export interface PeerReviewRequestRecord { id: number; authorId: number; projectTitle: string; summary: string; category: string; pointsOffered: number; status: 'OPEN'|'ASSIGNED'|'DONE'; createdAt: Date; }
+export interface PeerReviewRequestRecord {
+  id: number;
+  authorId: number;
+  projectTitle: string;
+  summary: string;
+  category: string;
+  pointsOffered: number;
+  projectLink: string | null;
+  projectId: number | null;
+  status: 'OPEN' | 'ASSIGNED' | 'DONE';
+  createdAt: Date;
+}
 export interface PeerReviewRecord { id: number; requestId: number; reviewerId: number; scores: Record<string, number>; feedback: string; pointsAwarded: number; avgScore: number; createdAt: Date; }
 export interface PeerSessionRecord { id: number; teacherId: number; studentId: number; topic: string; day: string; slot: string; durationMin: number; cost: number; status: 'CONFIRMED'|'COMPLETED'|'CANCELLED'; createdAt: Date; }
+
+export interface ModerationReportRecord {
+  id: number;
+  reporterId: number | null;
+  targetType: 'Short' | 'Project' | 'Assessment' | 'Post' | 'Course';
+  targetId: number | null;
+  targetTitle: string;
+  reason: string;
+  excerpt: string;
+  status: 'pending' | 'flagged' | 'resolved';
+  createdAt: Date;
+  updatedAt: Date;
+}

@@ -13,6 +13,8 @@ import {
   Job,
   Candidate,
   AuditLog,
+  Short,
+  ModerationReport as ModerationReportEntity,
   Course as CourseEntity,
   Lesson as LessonEntity,
   Enrollment as EnrollmentEntity,
@@ -22,8 +24,10 @@ import {
   ProjectSubmission as ProjectSubmissionEntity,
   PeerReviewRequest as PeerReviewRequestEntity,
   PeerReview as PeerReviewEntity,
-  PeerSession as PeerSessionEntity
+  PeerSession as PeerSessionEntity,
 } from '../entities/index.ts';
+
+import { Interview } from '../entities/Interview.ts';
 
 import type {
   RoleName,
@@ -58,7 +62,10 @@ import type {
   ProjectSubmissionRecord,
   PeerReviewRequestRecord,
   PeerReviewRecord,
-  PeerSessionRecord
+  PeerSessionRecord,
+  InterviewRecord,
+  ShortRecord,
+  ModerationReportRecord,
 } from './types.ts';
 
 export class StoreConstraintError extends Error {
@@ -66,6 +73,15 @@ export class StoreConstraintError extends Error {
     super(message);
     this.name = 'StoreConstraintError';
   }
+}
+
+export interface DeleteUserResult {
+  deleted: boolean;
+  notFound?: boolean;
+  dependencies?: { attempts: number; assessments: number; jobs: number };
+  removedAttempts?: number;
+  reassignedAssessments?: number;
+  reassignedJobs?: number;
 }
 
 export interface WaslStore {
@@ -92,6 +108,10 @@ export interface WaslStore {
       patch: Partial<Pick<UserRecord, 'roleId' | 'status' | 'lastLoginAt'>>
   ): Promise<UserRecord | null>;
   updateUserPassword(id: number, passwordHash: string): Promise<UserRecord | null>;
+  deleteUser(
+      id: number,
+      opts?: { force?: boolean; reassignToUserId?: number }
+  ): Promise<DeleteUserResult>;
   findProfileByUserId(userId: number): Promise<UserProfileRecord | null>;
   listProfiles(): Promise<UserProfileRecord[]>;
   createProfile(input: {
@@ -109,6 +129,8 @@ export interface WaslStore {
       Pick<UserProfileRecord, 'displayName' | 'bio' | 'avatarUrl' | 'location' | 'organization' | 'skills'>
     >
   ): Promise<UserProfileRecord | null>;
+
+  addPeerPoints(userId: number, delta: number): Promise<number>;
 
   // Categories
   listCategories(): Promise<CategoryRecord[]>;
@@ -224,6 +246,7 @@ export interface WaslStore {
     status?: CourseStatus;
     position?: number;
   }): Promise<CourseRecord>;
+  deleteCourse(id: number): Promise<boolean>;
 
   listLessonsByCourse(courseId: number): Promise<LessonRecord[]>;
   createLesson(input: {
@@ -253,6 +276,7 @@ export interface WaslStore {
   listProjects(): Promise<ProjectRecord[]>;
   findProjectById(id: number): Promise<ProjectRecord | null>;
   createProject(input: { title: string; brief: string; category: string; difficulty: string; gradient: string; position?: number; deliverables?: string[] }): Promise<ProjectRecord>;
+  deleteProject(id: number): Promise<boolean>;
   listChecklistByProject(projectId: number): Promise<ProjectChecklistItemRecord[]>;
   createChecklistItem(input: { projectId: number; label: string; position: number }): Promise<ProjectChecklistItemRecord>;
   listSubmissionsByUser(userId: number): Promise<ProjectSubmissionRecord[]>;
@@ -288,7 +312,29 @@ export interface WaslStore {
 
   // HR Jobs & Candidates
   listJobs(): Promise<JobRecord[]>;
+
+  listShorts(): Promise<ShortRecord[]>;
+  findShortById(id: number): Promise<ShortRecord | null>;
+  listShortsByAuthor(authorId: number): Promise<ShortRecord[]>;
+  createShort(input: {
+    authorId: number;
+    title: string;
+    category: string;
+    duration?: string;
+    youtubeId?: string | null;
+    caption?: string;
+    status?: 'published' | 'draft' | 'processing';
+  }): Promise<ShortRecord>;
+  updateShortStatus(
+      id: number,
+      status: 'published' | 'draft' | 'processing'
+  ): Promise<ShortRecord | null>;
+  incrementShortViews(id: number): Promise<ShortRecord | null>;
+  incrementShortLikes(id: number, delta: number): Promise<ShortRecord | null>;
+  deleteShort(id: number): Promise<boolean>;
+
   findJobById(id: number): Promise<JobRecord | null>;
+
   createJob(input: {
     title: string;
     department: string;
@@ -297,7 +343,11 @@ export interface WaslStore {
     status?: JobStatus;
     ownerId: number;
     description?: string;
+    salary?: string | null;
   }): Promise<JobRecord>;
+
+  deleteJob(id: number): Promise<boolean>;
+
   listCandidates(): Promise<CandidateRecord[]>;
   findCandidateById(id: number): Promise<CandidateRecord | null>;
   createCandidate(input: {
@@ -314,6 +364,24 @@ export interface WaslStore {
     patch: Partial<Pick<CandidateRecord, 'stage' | 'notes' | 'matchScore'>>
   ): Promise<CandidateRecord | null>;
 
+  updateJob(
+      id: number,
+      patch: Partial<Pick<JobRecord, 'title' | 'department' | 'location' | 'employmentType' | 'status' | 'description' | 'salary'>>
+  ): Promise<JobRecord | null>;
+
+  // Interviews
+  listInterviews(): Promise<InterviewRecord[]>;
+  findInterviewById(id: number): Promise<InterviewRecord | null>;
+  createInterview(input: {
+    candidateId: number; role: string; type: string; interviewer: string;
+    day: string; month: string; time: string; duration: string;
+    meetingRoom: string; status?: 'today' | 'scheduled' | 'completed';
+  }): Promise<InterviewRecord>;
+  updateInterview(
+      id: number,
+      patch: Partial<Pick<InterviewRecord, 'status' | 'day' | 'month' | 'time' | 'meetingRoom'>>
+  ): Promise<InterviewRecord | null>;
+
   // Audit Logs
   listAuditLogs(limit?: number): Promise<AuditLogRecord[]>;
   createAuditLog(input: {
@@ -324,6 +392,23 @@ export interface WaslStore {
     entityId?: string | null;
     metadata?: Record<string, unknown>;
   }): Promise<AuditLogRecord>;
+
+  // Moderation
+  listModerationReports(): Promise<ModerationReportRecord[]>;
+  findModerationReportById(id: number): Promise<ModerationReportRecord | null>;
+  createModerationReport(input: {
+    reporterId?: number | null;
+    targetType: 'Short' | 'Project' | 'Assessment' | 'Post' | 'Course';
+    targetId?: number | null;
+    targetTitle: string;
+    reason: string;
+    excerpt?: string;
+    status?: 'pending' | 'flagged' | 'resolved';
+  }): Promise<ModerationReportRecord>;
+  updateModerationReport(
+      id: number,
+      patch: Partial<Pick<ModerationReportRecord, 'status'>>
+  ): Promise<ModerationReportRecord | null>;
 
   // ── Courses / Lessons / Enrollments ─────────────────
   listCourses(): Promise<CourseRecord[]>;
@@ -415,6 +500,10 @@ class MemoryWaslStore implements WaslStore {
   private peerReviews: PeerReviewRecord[] = [];
   private seqPeerSession = 1;
   private peerSessions: PeerSessionRecord[] = [];
+  private seqInterview = 1;
+  private interviews: InterviewRecord[] = [];
+  private seqModeration = 1;
+  private moderationReports: ModerationReportRecord[] = [];
 
   async listRoles(): Promise<RoleRecord[]> {
     return this.roles.map(clone);
@@ -506,6 +595,62 @@ class MemoryWaslStore implements WaslStore {
     return clone(row);
   }
 
+  async deleteUser(
+      id: number,
+      opts?: { force?: boolean; reassignToUserId?: number }
+  ): Promise<DeleteUserResult> {
+    const idx = this.users.findIndex((u) => u.id === id);
+    if (idx === -1) return { deleted: false, notFound: true };
+
+    const attempts = this.attempts.filter((a) => a.studentId === id).length;
+    const assessments = this.assessments.filter((a) => a.ownerId === id).length;
+    const jobs = this.jobs.filter((j) => j.ownerId === id).length;
+
+    if (!opts?.force && attempts + assessments + jobs > 0) {
+      return { deleted: false, dependencies: { attempts, assessments, jobs } };
+    }
+
+    if (opts?.force && (!opts.reassignToUserId || opts.reassignToUserId === id)) {
+      // Force without a valid reassign target — nothing we can safely do
+      return { deleted: false, dependencies: { attempts, assessments, jobs } };
+    }
+
+    let removedAttempts = 0;
+    let reassignedAssessments = 0;
+    let reassignedJobs = 0;
+
+    if (opts?.force) {
+      const target = opts.reassignToUserId!;
+      this.assessments.forEach((a) => {
+        if (a.ownerId === id) { a.ownerId = target; reassignedAssessments++; }
+      });
+      this.jobs.forEach((j) => {
+        if (j.ownerId === id) { j.ownerId = target; reassignedJobs++; }
+      });
+      const attemptIds = new Set(
+          this.attempts.filter((a) => a.studentId === id).map((a) => a.id)
+      );
+      this.answers = this.answers.filter((a) => !attemptIds.has(a.attemptId));
+      this.attempts = this.attempts.filter((a) => a.studentId !== id);
+      removedAttempts = attemptIds.size;
+    }
+
+    this.profiles = this.profiles.filter((p) => p.userId !== id);
+    this.enrollments = this.enrollments.filter((e) => e.userId !== id);
+    this.quizActivities = this.quizActivities.filter((q) => q.userId !== id);
+    this.projectSubmissions = this.projectSubmissions.filter((s) => s.userId !== id);
+    this.notifications = this.notifications.filter((n) => n.recipientId !== id);
+    this.peerReviewRequests = this.peerReviewRequests.filter((r) => r.authorId !== id);
+    this.peerReviews = this.peerReviews.filter((r) => r.reviewerId !== id);
+    this.peerSessions = this.peerSessions.filter(
+        (s) => s.teacherId !== id && s.studentId !== id
+    );
+    this.auditLogs.forEach((l) => { if (l.actorId === id) l.actorId = null; });
+
+    this.users.splice(idx, 1);
+    return { deleted: true, removedAttempts, reassignedAssessments, reassignedJobs };
+  }
+
   async findProfileByUserId(userId: number): Promise<UserProfileRecord | null> {
     const found = this.profiles.find((p) => p.userId === userId);
     return found ? clone(found) : null;
@@ -538,6 +683,7 @@ class MemoryWaslStore implements WaslStore {
       location: input.location ?? null,
       organization: input.organization ?? null,
       skills: input.skills ? [...input.skills] : [],
+      peerPoints: 0,
       createdAt: now,
       updatedAt: now,
     };
@@ -560,6 +706,14 @@ class MemoryWaslStore implements WaslStore {
     if (patch.skills !== undefined) row.skills = [...patch.skills];
     row.updatedAt = new Date();
     return clone(row);
+  }
+
+  async addPeerPoints(userId: number, delta: number): Promise<number> {
+    const row = this.profiles.find((p) => p.userId === userId);
+    if (!row) return 0;
+    row.peerPoints = Math.max(0, row.peerPoints + delta);
+    row.updatedAt = new Date();
+    return row.peerPoints;
   }
 
   async listCategories(): Promise<CategoryRecord[]> {
@@ -904,10 +1058,93 @@ class MemoryWaslStore implements WaslStore {
   async listJobs(): Promise<JobRecord[]> {
     return [...this.jobs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map(clone);
   }
+
+  private shorts: ShortRecord[] = [];
+  private seqShort = 1;
+
+  async listShorts(): Promise<ShortRecord[]> {
+    return [...this.shorts].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map(clone);
+  }
+
+  async findShortById(id: number): Promise<ShortRecord | null> {
+    const f = this.shorts.find((s) => s.id === id);
+    return f ? clone(f) : null;
+  }
+
+  async listShortsByAuthor(authorId: number): Promise<ShortRecord[]> {
+    return [...this.shorts]
+        .filter((s) => s.authorId === authorId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map(clone);
+  }
+
+  async createShort(input: {
+    authorId: number; title: string; category: string;
+    duration?: string; youtubeId?: string | null;
+    caption?: string; status?: 'published' | 'draft' | 'processing';
+  }): Promise<ShortRecord> {
+    if (!this.users.some((u) => u.id === input.authorId)) {
+      throw new StoreConstraintError('Referenced author does not exist', 'FK');
+    }
+    const now = new Date();
+    const row: ShortRecord = {
+      id: this.seqShort++,
+      authorId: input.authorId,
+      title: input.title,
+      category: input.category,
+      duration: input.duration ?? '0:45',
+      youtubeId: input.youtubeId ?? null,
+      caption: input.caption ?? '',
+      status: input.status ?? 'published',
+      views: 0,
+      likes: 0,
+      saves: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.shorts.push(row);
+    return clone(row);
+  }
+
+  async updateShortStatus(
+      id: number,
+      status: 'published' | 'draft' | 'processing'
+  ): Promise<ShortRecord | null> {
+    const row = this.shorts.find((s) => s.id === id);
+    if (!row) return null;
+    row.status = status;
+    row.updatedAt = new Date();
+    return clone(row);
+  }
+
+  async incrementShortViews(id: number): Promise<ShortRecord | null> {
+    const row = this.shorts.find((s) => s.id === id);
+    if (!row) return null;
+    row.views += 1;
+    row.updatedAt = new Date();
+    return clone(row);
+  }
+
+  async incrementShortLikes(id: number, delta: number): Promise<ShortRecord | null> {
+    const row = this.shorts.find((s) => s.id === id);
+    if (!row) return null;
+    row.likes = Math.max(0, row.likes + delta);
+    row.updatedAt = new Date();
+    return clone(row);
+  }
+
+  async deleteShort(id: number): Promise<boolean> {
+    const idx = this.shorts.findIndex((s) => s.id === id);
+    if (idx === -1) return false;
+    this.shorts.splice(idx, 1);
+    return true;
+  }
+
   async findJobById(id: number): Promise<JobRecord | null> {
     const found = this.jobs.find((j) => j.id === id);
     return found ? clone(found) : null;
   }
+
   async createJob(input: {
     title: string;
     department: string;
@@ -916,6 +1153,7 @@ class MemoryWaslStore implements WaslStore {
     status?: JobStatus;
     ownerId: number;
     description?: string;
+    salary?: string | null;
   }): Promise<JobRecord> {
     const now = new Date();
     const row: JobRecord = {
@@ -927,12 +1165,84 @@ class MemoryWaslStore implements WaslStore {
       status: input.status ?? 'OPEN',
       ownerId: input.ownerId,
       description: input.description ?? '',
+      salary: input.salary ?? null,
       createdAt: now,
       updatedAt: now,
     };
     this.jobs.push(row);
     return clone(row);
   }
+
+  async updateJob(
+      id: number,
+      patch: Partial<Pick<JobRecord, 'title' | 'department' | 'location' | 'employmentType' | 'status' | 'description' | 'salary'>>
+  ): Promise<JobRecord | null> {
+    const row = this.jobs.find((j) => j.id === id);
+    if (!row) return null;
+    Object.assign(row, patch, { updatedAt: new Date() });
+    return clone(row);
+  }
+
+  async deleteJob(id: number): Promise<boolean> {
+    const idx = this.jobs.findIndex((j) => j.id === id);
+    if (idx === -1) return false;
+
+    // Cascade: remove interviews for candidates of this job, then the candidates,
+    // then the job itself. Mirrors the Postgres ON DELETE CASCADE behaviour.
+    const candidateIds = new Set(
+        this.candidates.filter((c) => c.jobId === id).map((c) => c.id)
+    );
+    this.interviews = this.interviews.filter((i) => !candidateIds.has(i.candidateId));
+    this.candidates = this.candidates.filter((c) => c.jobId !== id);
+
+    this.jobs.splice(idx, 1);
+    return true;
+  }
+
+  async listInterviews(): Promise<InterviewRecord[]> {
+    return [...this.interviews].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map(clone);
+  }
+  async findInterviewById(id: number): Promise<InterviewRecord | null> {
+    const f = this.interviews.find((i) => i.id === id);
+    return f ? clone(f) : null;
+  }
+  async createInterview(input: {
+    candidateId: number; role: string; type: string; interviewer: string;
+    day: string; month: string; time: string; duration: string;
+    meetingRoom: string; status?: 'today' | 'scheduled' | 'completed';
+  }): Promise<InterviewRecord> {
+    if (!this.candidates.some((c) => c.id === input.candidateId)) {
+      throw new StoreConstraintError('Referenced candidate does not exist', 'FK');
+    }
+    const now = new Date();
+    const row: InterviewRecord = {
+      id: this.seqInterview++,
+      candidateId: input.candidateId,
+      role: input.role,
+      type: input.type,
+      interviewer: input.interviewer,
+      day: input.day,
+      month: input.month,
+      time: input.time,
+      duration: input.duration,
+      meetingRoom: input.meetingRoom,
+      status: input.status ?? 'scheduled',
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.interviews.push(row);
+    return clone(row);
+  }
+  async updateInterview(
+      id: number,
+      patch: Partial<Pick<InterviewRecord, 'status' | 'day' | 'month' | 'time' | 'meetingRoom'>>
+  ): Promise<InterviewRecord | null> {
+    const row = this.interviews.find((i) => i.id === id);
+    if (!row) return null;
+    Object.assign(row, patch, { updatedAt: new Date() });
+    return clone(row);
+  }
+
   async listCandidates(): Promise<CandidateRecord[]> {
     return [...this.candidates]
       .sort((a, b) => b.matchScore - a.matchScore || b.createdAt.getTime() - a.createdAt.getTime())
@@ -942,14 +1252,12 @@ class MemoryWaslStore implements WaslStore {
     const found = this.candidates.find((c) => c.id === id);
     return found ? clone(found) : null;
   }
+
   async createCandidate(input: {
-    jobId: number;
-    name: string;
-    email: string;
-    roleTitle: string;
-    stage?: CandidateStage;
-    matchScore?: number;
-    notes?: string | null;
+    jobId: number; name: string; email: string; roleTitle: string;
+    stage?: CandidateStage; matchScore?: number; testScore?: number;
+    skills?: string[]; location?: string | null; availability?: string | null;
+    gradient?: string; notes?: string | null;
   }): Promise<CandidateRecord> {
     if (!this.jobs.some((j) => j.id === input.jobId)) {
       throw new StoreConstraintError('Referenced job does not exist', 'FK');
@@ -963,6 +1271,11 @@ class MemoryWaslStore implements WaslStore {
       roleTitle: input.roleTitle,
       stage: input.stage ?? 'APPLIED',
       matchScore: input.matchScore ?? 75,
+      testScore: input.testScore ?? 0,
+      skills: input.skills ?? [],
+      location: input.location ?? null,
+      availability: input.availability ?? null,
+      gradient: input.gradient ?? 'linear-gradient(135deg,#1D3E8F,#6C8BF5)',
       notes: input.notes ?? null,
       createdAt: now,
       updatedAt: now,
@@ -970,9 +1283,11 @@ class MemoryWaslStore implements WaslStore {
     this.candidates.push(row);
     return clone(row);
   }
+
   async updateCandidate(
-    id: number,
-    patch: Partial<Pick<CandidateRecord, 'stage' | 'notes' | 'matchScore'>>
+      id: number,
+      patch: Partial<Pick<CandidateRecord,
+          'stage' | 'notes' | 'matchScore' | 'testScore' | 'skills' | 'location' | 'availability' | 'gradient'>>
   ): Promise<CandidateRecord | null> {
     const found = this.candidates.find((c) => c.id === id);
     if (!found) return null;
@@ -1008,6 +1323,53 @@ class MemoryWaslStore implements WaslStore {
     return clone(row);
   }
 
+  async listModerationReports(): Promise<ModerationReportRecord[]> {
+    return [...this.moderationReports]
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map(clone);
+  }
+
+  async findModerationReportById(id: number): Promise<ModerationReportRecord | null> {
+    const f = this.moderationReports.find((r) => r.id === id);
+    return f ? clone(f) : null;
+  }
+
+  async createModerationReport(input: {
+    reporterId?: number | null;
+    targetType: 'Short' | 'Project' | 'Assessment' | 'Post' | 'Course';
+    targetId?: number | null;
+    targetTitle: string;
+    reason: string;
+    excerpt?: string;
+    status?: 'pending' | 'flagged' | 'resolved';
+  }): Promise<ModerationReportRecord> {
+    const now = new Date();
+    const row: ModerationReportRecord = {
+      id: this.seqModeration++,
+      reporterId: input.reporterId ?? null,
+      targetType: input.targetType,
+      targetId: input.targetId ?? null,
+      targetTitle: input.targetTitle,
+      reason: input.reason,
+      excerpt: input.excerpt ?? '',
+      status: input.status ?? 'pending',
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.moderationReports.push(row);
+    return clone(row);
+  }
+
+  async updateModerationReport(
+      id: number,
+      patch: Partial<Pick<ModerationReportRecord, 'status'>>
+  ): Promise<ModerationReportRecord | null> {
+    const row = this.moderationReports.find((r) => r.id === id);
+    if (!row) return null;
+    Object.assign(row, patch, { updatedAt: new Date() });
+    return clone(row);
+  }
+
   async listCourses(): Promise<CourseRecord[]> {
     return [...this.courses].sort((a, b) => a.position - b.position || a.id - b.id).map(clone);
   }
@@ -1040,6 +1402,15 @@ class MemoryWaslStore implements WaslStore {
     };
     this.courses.push(row);
     return clone(row);
+  }
+
+  async deleteCourse(id: number): Promise<boolean> {
+    const idx = this.courses.findIndex((c) => c.id === id);
+    if (idx === -1) return false;
+    this.lessons = this.lessons.filter((l) => l.courseId !== id);
+    this.enrollments = this.enrollments.filter((e) => e.courseId !== id);
+    this.courses.splice(idx, 1);
+    return true;
   }
 
   async listLessonsByCourse(courseId: number): Promise<LessonRecord[]> {
@@ -1125,6 +1496,16 @@ class MemoryWaslStore implements WaslStore {
     };
     this.projects.push(row); return clone(row);
   }
+
+  async deleteProject(id: number): Promise<boolean> {
+    const idx = this.projects.findIndex((p) => p.id === id);
+    if (idx === -1) return false;
+    this.checklistItems = this.checklistItems.filter((c) => c.projectId !== id);
+    this.projectSubmissions = this.projectSubmissions.filter((s) => s.projectId !== id);
+    this.projects.splice(idx, 1);
+    return true;
+  }
+
   async listChecklistByProject(projectId: number): Promise<ProjectChecklistItemRecord[]> {
     return this.checklistItems.filter((c) => c.projectId === projectId).sort((a, b) => a.position - b.position || a.id - b.id).map(clone);
   }
@@ -1160,9 +1541,29 @@ class MemoryWaslStore implements WaslStore {
   async findReviewRequestById(id: number): Promise<PeerReviewRequestRecord | null> {
     const f = this.peerReviewRequests.find((r) => r.id === id); return f ? clone(f) : null;
   }
-  async createReviewRequest(input: { authorId: number; projectTitle: string; summary: string; category: string; pointsOffered: number }): Promise<PeerReviewRequestRecord> {
-    const row: PeerReviewRequestRecord = { id: this.seqPeerReviewRequest++, ...input, status: 'OPEN', createdAt: new Date() };
-    this.peerReviewRequests.push(row); return clone(row);
+  async createReviewRequest(input: {
+    authorId: number;
+    projectTitle: string;
+    summary: string;
+    category: string;
+    pointsOffered: number;
+    projectLink?: string | null;
+    projectId?: number | null;
+  }): Promise<PeerReviewRequestRecord> {
+    const row: PeerReviewRequestRecord = {
+      id: this.seqPeerReviewRequest++,
+      authorId: input.authorId,
+      projectTitle: input.projectTitle,
+      summary: input.summary,
+      category: input.category,
+      pointsOffered: input.pointsOffered,
+      projectLink: input.projectLink ?? null,
+      projectId: input.projectId ?? null,
+      status: 'OPEN',
+      createdAt: new Date(),
+    };
+    this.peerReviewRequests.push(row);
+    return clone(row);
   }
   async updateReviewRequest(id: number, patch: Partial<Pick<PeerReviewRequestRecord, 'status'>>): Promise<PeerReviewRequestRecord | null> {
     const row = this.peerReviewRequests.find((r) => r.id === id); if (!row) return null;
@@ -1193,10 +1594,23 @@ class MemoryWaslStore implements WaslStore {
   }
 }
 
+function extractPgCode(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const e = error as { code?: string; driverError?: { code?: string } };
+  // TypeORM's QueryFailedError stores the underlying pg error on `.driverError`;
+  // some versions also copy `.code` onto the wrapper. Check both.
+  return e.code ?? e.driverError?.code;
+}
+
 function mapPgError(error: unknown): Error {
-  const code = (error as { code?: string })?.code;
-  if (code === '23505') return new StoreConstraintError('A record with that unique value already exists', 'UNIQUE');
-  if (code === '23503') return new StoreConstraintError('Operation violates a foreign-key relationship', 'FK');
+  const code = extractPgCode(error);
+  if (code === '23505') {
+    return new StoreConstraintError('A record with that unique value already exists', 'UNIQUE');
+  }
+  if (code === '23503' || code === '23001') {
+    // 23503 = FK violation (insert/update), 23001 = RESTRICT violation (delete blocked by dependents)
+    return new StoreConstraintError('Operation violates a foreign-key relationship', 'FK');
+  }
   return error instanceof Error ? error : new Error('Database operation failed');
 }
 
@@ -1244,6 +1658,13 @@ class PostgresWaslStore implements WaslStore {
         status: input.status ?? 'PUBLISHED',
         position: input.position ?? 0,
       }))) as CourseRecord;
+    } catch (e) { throw mapPgError(e); }
+  }
+
+  async deleteCourse(id: number): Promise<boolean> {
+    try {
+      const result = await this.ds.getRepository(CourseEntity).delete({ id });
+      return (result.affected ?? 0) > 0;
     } catch (e) { throw mapPgError(e); }
   }
 
@@ -1361,6 +1782,72 @@ class PostgresWaslStore implements WaslStore {
     }
   }
 
+  async deleteUser(
+      id: number,
+      opts?: { force?: boolean; reassignToUserId?: number }
+  ): Promise<DeleteUserResult> {
+    const ds = this.ds;
+    const user = await ds.getRepository(User).findOne({ where: { id } });
+    if (!user) return { deleted: false, notFound: true };
+
+    const [attempts, assessments, jobs] = await Promise.all([
+      ds.getRepository(AssessmentAttempt).count({ where: { studentId: id } }),
+      ds.getRepository(Assessment).count({ where: { ownerId: id } }),
+      ds.getRepository(Job).count({ where: { ownerId: id } }),
+    ]);
+
+    if (!opts?.force && attempts + assessments + jobs > 0) {
+      return { deleted: false, dependencies: { attempts, assessments, jobs } };
+    }
+
+    if (opts?.force && (!opts.reassignToUserId || opts.reassignToUserId === id)) {
+      return { deleted: false, dependencies: { attempts, assessments, jobs } };
+    }
+
+    let removedAttempts = 0;
+    let reassignedAssessments = 0;
+    let reassignedJobs = 0;
+
+    try {
+      await ds.transaction(async (manager) => {
+        if (opts?.force) {
+          const target = opts.reassignToUserId!;
+          if (assessments > 0) {
+            const r = await manager
+                .getRepository(Assessment)
+                .update({ ownerId: id }, { ownerId: target });
+            reassignedAssessments = r.affected ?? 0;
+          }
+          if (jobs > 0) {
+            const r = await manager
+                .getRepository(Job)
+                .update({ ownerId: id }, { ownerId: target });
+            reassignedJobs = r.affected ?? 0;
+          }
+          if (attempts > 0) {
+            // Answers cascade via FK from AssessmentAttempt
+            const r = await manager
+                .getRepository(AssessmentAttempt)
+                .delete({ studentId: id });
+            removedAttempts = r.affected ?? 0;
+          }
+        }
+        await manager.getRepository(User).delete({ id });
+      });
+    } catch (e) {
+      const code = extractPgCode(e);
+      if (code === '23503' || code === '23001') {
+        throw new StoreConstraintError(
+            'User still has dependents that could not be reassigned or removed.',
+            'FK'
+        );
+      }
+      throw mapPgError(e);
+    }
+
+    return { deleted: true, removedAttempts, reassignedAssessments, reassignedJobs };
+  }
+
   async findProfileByUserId(userId: number): Promise<UserProfileRecord | null> {
     return (await this.ds.getRepository(UserProfile).findOne({ where: { userId } })) as UserProfileRecord | null;
   }
@@ -1386,6 +1873,7 @@ class PostgresWaslStore implements WaslStore {
         location: input.location ?? null,
         organization: input.organization ?? null,
         skills: input.skills ?? [],
+        peerPoints: 0,
       });
       return (await repo.save(created)) as UserProfileRecord;
     } catch (error) {
@@ -1403,6 +1891,15 @@ class PostgresWaslStore implements WaslStore {
     if (!existing) return null;
     Object.assign(existing, patch);
     return (await repo.save(existing)) as UserProfileRecord;
+  }
+
+  async addPeerPoints(userId: number, delta: number): Promise<number> {
+    const repo = this.ds.getRepository(UserProfile);
+    const existing = await repo.findOne({ where: { userId } });
+    if (!existing) return 0;
+    existing.peerPoints = Math.max(0, existing.peerPoints + delta);
+    const saved = await repo.save(existing);
+    return saved.peerPoints;
   }
 
   async listCategories(): Promise<CategoryRecord[]> {
@@ -1661,9 +2158,84 @@ class PostgresWaslStore implements WaslStore {
   async listJobs(): Promise<JobRecord[]> {
     return (await this.ds.getRepository(Job).find({ order: { createdAt: 'DESC' } })) as JobRecord[];
   }
+
+  async listShorts(): Promise<ShortRecord[]> {
+    return (await this.ds
+        .getRepository(Short)
+        .find({ order: { createdAt: 'DESC' } })) as ShortRecord[];
+  }
+
+  async findShortById(id: number): Promise<ShortRecord | null> {
+    return (await this.ds.getRepository(Short).findOne({ where: { id } })) as ShortRecord | null;
+  }
+
+  async listShortsByAuthor(authorId: number): Promise<ShortRecord[]> {
+    return (await this.ds.getRepository(Short).find({
+      where: { authorId },
+      order: { createdAt: 'DESC' },
+    })) as ShortRecord[];
+  }
+
+  async createShort(input: {
+    authorId: number; title: string; category: string;
+    duration?: string; youtubeId?: string | null;
+    caption?: string; status?: 'published' | 'draft' | 'processing';
+  }): Promise<ShortRecord> {
+    try {
+      const repo = this.ds.getRepository(Short);
+      return (await repo.save(repo.create({
+        authorId: input.authorId,
+        title: input.title,
+        category: input.category,
+        duration: input.duration ?? '0:45',
+        youtubeId: input.youtubeId ?? null,
+        caption: input.caption ?? '',
+        status: input.status ?? 'published',
+        views: 0,
+        likes: 0,
+        saves: 0,
+      }))) as ShortRecord;
+    } catch (e) { throw mapPgError(e); }
+  }
+
+  async updateShortStatus(
+      id: number,
+      status: 'published' | 'draft' | 'processing'
+  ): Promise<ShortRecord | null> {
+    const repo = this.ds.getRepository(Short);
+    const existing = await repo.findOne({ where: { id } });
+    if (!existing) return null;
+    existing.status = status;
+    return (await repo.save(existing)) as ShortRecord;
+  }
+
+  async incrementShortViews(id: number): Promise<ShortRecord | null> {
+    const repo = this.ds.getRepository(Short);
+    const existing = await repo.findOne({ where: { id } });
+    if (!existing) return null;
+    existing.views += 1;
+    return (await repo.save(existing)) as ShortRecord;
+  }
+
+  async incrementShortLikes(id: number, delta: number): Promise<ShortRecord | null> {
+    const repo = this.ds.getRepository(Short);
+    const existing = await repo.findOne({ where: { id } });
+    if (!existing) return null;
+    existing.likes = Math.max(0, existing.likes + delta);
+    return (await repo.save(existing)) as ShortRecord;
+  }
+
+  async deleteShort(id: number): Promise<boolean> {
+    try {
+      const result = await this.ds.getRepository(Short).delete({ id });
+      return (result.affected ?? 0) > 0;
+    } catch (e) { throw mapPgError(e); }
+  }
+
   async findJobById(id: number): Promise<JobRecord | null> {
     return (await this.ds.getRepository(Job).findOne({ where: { id } })) as JobRecord | null;
   }
+
   async createJob(input: {
     title: string;
     department: string;
@@ -1672,10 +2244,95 @@ class PostgresWaslStore implements WaslStore {
     status?: JobStatus;
     ownerId: number;
     description?: string;
+    salary?: string | null;
   }): Promise<JobRecord> {
     const repo = this.ds.getRepository(Job);
-    return (await repo.save(repo.create(input))) as JobRecord;
+    return (await repo.save(repo.create({
+      ...input,
+      employmentType: input.employmentType ?? 'Full-time',
+      status: input.status ?? 'OPEN',
+      description: input.description ?? '',
+      salary: input.salary ?? null,
+    }))) as JobRecord;
   }
+
+  async updateJob(
+      id: number,
+      patch: Partial<Pick<JobRecord, 'title' | 'department' | 'location' | 'employmentType' | 'status' | 'description' | 'salary'>>
+  ): Promise<JobRecord | null> {
+    const repo = this.ds.getRepository(Job);
+    const existing = await repo.findOne({ where: { id } });
+    if (!existing) return null;
+    Object.assign(existing, patch);
+    return (await repo.save(existing)) as JobRecord;
+  }
+
+  async deleteJob(id: number): Promise<boolean> {
+    try {
+      const result = await this.ds.getRepository(Job).delete({ id });
+      return (result.affected ?? 0) > 0;
+    } catch (error) {
+      throw mapPgError(error);
+    }
+  }
+
+  async createCandidate(input: {
+    jobId: number; name: string; email: string; roleTitle: string;
+    stage?: CandidateStage; matchScore?: number; testScore?: number;
+    skills?: string[]; location?: string | null; availability?: string | null;
+    gradient?: string; notes?: string | null;
+  }): Promise<CandidateRecord> {
+    try {
+      const repo = this.ds.getRepository(Candidate);
+      return (await repo.save(repo.create({
+        ...input,
+        email: input.email.trim().toLowerCase(),
+        stage: input.stage ?? 'APPLIED',
+        matchScore: input.matchScore ?? 75,
+        testScore: input.testScore ?? 0,
+        skills: input.skills ?? [],
+        gradient: input.gradient ?? 'linear-gradient(135deg,#1D3E8F,#6C8BF5)',
+      }))) as CandidateRecord;
+    } catch (error) { throw mapPgError(error); }
+  }
+
+  async updateCandidate(
+      id: number,
+      patch: Partial<Pick<CandidateRecord,
+          'stage' | 'notes' | 'matchScore' | 'testScore' | 'skills' | 'location' | 'availability' | 'gradient'>>
+  ): Promise<CandidateRecord | null> {
+    const repo = this.ds.getRepository(Candidate);
+    const existing = await repo.findOne({ where: { id } });
+    if (!existing) return null;
+    Object.assign(existing, patch);
+    return (await repo.save(existing)) as CandidateRecord;
+  }
+
+  async listInterviews(): Promise<InterviewRecord[]> {
+    return (await this.ds.getRepository(Interview).find({ order: { createdAt: 'DESC' } })) as InterviewRecord[];
+  }
+  async findInterviewById(id: number): Promise<InterviewRecord | null> {
+    return (await this.ds.getRepository(Interview).findOne({ where: { id } })) as InterviewRecord | null;
+  }
+  async createInterview(input: {
+    candidateId: number; role: string; type: string; interviewer: string;
+    day: string; month: string; time: string; duration: string;
+    meetingRoom: string; status?: 'today' | 'scheduled' | 'completed';
+  }): Promise<InterviewRecord> {
+    const repo = this.ds.getRepository(Interview);
+    return (await repo.save(repo.create(input))) as InterviewRecord;
+  }
+  async updateInterview(
+      id: number,
+      patch: Partial<Pick<InterviewRecord, 'status' | 'day' | 'month' | 'time' | 'meetingRoom'>>
+  ): Promise<InterviewRecord | null> {
+    const repo = this.ds.getRepository(Interview);
+    const existing = await repo.findOne({ where: { id } });
+    if (!existing) return null;
+    Object.assign(existing, patch);
+    return (await repo.save(existing)) as InterviewRecord;
+  }
+
   async listCandidates(): Promise<CandidateRecord[]> {
     return (await this.ds
       .getRepository(Candidate)
@@ -1683,34 +2340,6 @@ class PostgresWaslStore implements WaslStore {
   }
   async findCandidateById(id: number): Promise<CandidateRecord | null> {
     return (await this.ds.getRepository(Candidate).findOne({ where: { id } })) as CandidateRecord | null;
-  }
-  async createCandidate(input: {
-    jobId: number;
-    name: string;
-    email: string;
-    roleTitle: string;
-    stage?: CandidateStage;
-    matchScore?: number;
-    notes?: string | null;
-  }): Promise<CandidateRecord> {
-    try {
-      const repo = this.ds.getRepository(Candidate);
-      return (await repo.save(
-        repo.create({ ...input, email: input.email.trim().toLowerCase() })
-      )) as CandidateRecord;
-    } catch (error) {
-      throw mapPgError(error);
-    }
-  }
-  async updateCandidate(
-    id: number,
-    patch: Partial<Pick<CandidateRecord, 'stage' | 'notes' | 'matchScore'>>
-  ): Promise<CandidateRecord | null> {
-    const repo = this.ds.getRepository(Candidate);
-    const existing = await repo.findOne({ where: { id } });
-    if (!existing) return null;
-    Object.assign(existing, patch);
-    return (await repo.save(existing)) as CandidateRecord;
   }
 
   async listAuditLogs(limit = 100): Promise<AuditLogRecord[]> {
@@ -1730,64 +2359,52 @@ class PostgresWaslStore implements WaslStore {
     return (await repo.save(repo.create(input))) as AuditLogRecord;
   }
 
-  async listCourses(): Promise<CourseRecord[]> {
-    return (await this.ds.getRepository(CourseEntity).find({ order: { position: 'ASC', id: 'ASC' } })) as CourseRecord[];
-  }
-  async findCourseById(id: number): Promise<CourseRecord | null> {
-    return (await this.ds.getRepository(CourseEntity).findOne({ where: { id } })) as CourseRecord | null;
-  }
-  async findCourseBySlug(slug: string): Promise<CourseRecord | null> {
-    return (await this.ds.getRepository(CourseEntity).findOne({ where: { slug } })) as CourseRecord | null;
-  }
-  async createCourse(input: { slug: string; title: string; description: string; category: string; level: CourseLevel; gradient: string; instructor: string; tags?: string[]; eta?: string; status?: CourseStatus; position?: number }): Promise<CourseRecord> {
-    try {
-      const repo = this.ds.getRepository(CourseEntity);
-      return (await repo.save(repo.create({
-        ...input,
-        tags: input.tags ?? [],
-        eta: input.eta ?? '',
-        status: input.status ?? 'PUBLISHED',
-        position: input.position ?? 0,
-      }))) as CourseRecord;
-    } catch (e) { throw mapPgError(e); }
+  async listModerationReports(): Promise<ModerationReportRecord[]> {
+    return (await this.ds
+        .getRepository(ModerationReportEntity)
+        .find({ order: { createdAt: 'DESC' } })) as ModerationReportRecord[];
   }
 
-  async listLessonsByCourse(courseId: number): Promise<LessonRecord[]> {
-    return (await this.ds.getRepository(LessonEntity).find({ where: { courseId }, order: { position: 'ASC', id: 'ASC' } })) as LessonRecord[];
-  }
-  async createLesson(input: { courseId: number; position: number; title: string; description: string; type: LessonType; durationMin: number; meta: string; contentUrl?: string | null }): Promise<LessonRecord> {
-    try {
-      const repo = this.ds.getRepository(LessonEntity);
-      return (await repo.save(repo.create({ ...input, contentUrl: input.contentUrl ?? null }))) as LessonRecord;
-    } catch (e) { throw mapPgError(e); }
+  async findModerationReportById(id: number): Promise<ModerationReportRecord | null> {
+    return (await this.ds
+        .getRepository(ModerationReportEntity)
+        .findOne({ where: { id } })) as ModerationReportRecord | null;
   }
 
-  async listEnrollmentsByUser(userId: number): Promise<EnrollmentRecord[]> {
-    return (await this.ds.getRepository(EnrollmentEntity).find({ where: { userId } })) as EnrollmentRecord[];
-  }
-  async findEnrollment(userId: number, courseId: number): Promise<EnrollmentRecord | null> {
-    return (await this.ds.getRepository(EnrollmentEntity).findOne({ where: { userId, courseId } })) as EnrollmentRecord | null;
-  }
-  async createEnrollment(input: { userId: number; courseId: number }): Promise<EnrollmentRecord> {
+  async createModerationReport(input: {
+    reporterId?: number | null;
+    targetType: 'Short' | 'Project' | 'Assessment' | 'Post' | 'Course';
+    targetId?: number | null;
+    targetTitle: string;
+    reason: string;
+    excerpt?: string;
+    status?: 'pending' | 'flagged' | 'resolved';
+  }): Promise<ModerationReportRecord> {
     try {
-      const repo = this.ds.getRepository(EnrollmentEntity);
-      const existing = await repo.findOne({ where: { userId: input.userId, courseId: input.courseId } });
-      if (existing) return existing as EnrollmentRecord;
+      const repo = this.ds.getRepository(ModerationReportEntity);
       return (await repo.save(repo.create({
-        userId: input.userId,
-        courseId: input.courseId,
-        completedLessonIds: [],
-        lastViewedLessonId: null,
-      }))) as EnrollmentRecord;
-    } catch (e) { throw mapPgError(e); }
+        reporterId: input.reporterId ?? null,
+        targetType: input.targetType,
+        targetId: input.targetId ?? null,
+        targetTitle: input.targetTitle,
+        reason: input.reason,
+        excerpt: input.excerpt ?? '',
+        status: input.status ?? 'pending',
+      }))) as ModerationReportRecord;
+    } catch (e) {
+      throw mapPgError(e);
+    }
   }
-  async updateEnrollmentProgress(enrollmentId: number, patch: { completedLessonIds?: number[]; lastViewedLessonId?: number | null }): Promise<EnrollmentRecord | null> {
-    const repo = this.ds.getRepository(EnrollmentEntity);
-    const existing = await repo.findOne({ where: { id: enrollmentId } });
+
+  async updateModerationReport(
+      id: number,
+      patch: Partial<Pick<ModerationReportRecord, 'status'>>
+  ): Promise<ModerationReportRecord | null> {
+    const repo = this.ds.getRepository(ModerationReportEntity);
+    const existing = await repo.findOne({ where: { id } });
     if (!existing) return null;
-    if (patch.completedLessonIds !== undefined) existing.completedLessonIds = [...new Set(patch.completedLessonIds)];
-    if (patch.lastViewedLessonId !== undefined) existing.lastViewedLessonId = patch.lastViewedLessonId;
-    return (await repo.save(existing)) as EnrollmentRecord;
+    Object.assign(existing, patch);
+    return (await repo.save(existing)) as ModerationReportRecord;
   }
 
   async listQuizActivitiesByUser(userId: number): Promise<QuizActivityRecord[]> {
@@ -1808,6 +2425,14 @@ class PostgresWaslStore implements WaslStore {
     const repo = this.ds.getRepository(ProjectEntity);
     return (await repo.save(repo.create({ ...input, position: input.position ?? 0, deliverables: input.deliverables ?? [] }))) as ProjectRecord;
   }
+
+  async deleteProject(id: number): Promise<boolean> {
+    try {
+      const result = await this.ds.getRepository(ProjectEntity).delete({ id });
+      return (result.affected ?? 0) > 0;
+    } catch (e) { throw mapPgError(e); }
+  }
+
   async listChecklistByProject(projectId: number): Promise<ProjectChecklistItemRecord[]> {
     return (await this.ds.getRepository(ProjectChecklistItemEntity).find({ where: { projectId }, order: { position: 'ASC', id: 'ASC' } })) as ProjectChecklistItemRecord[];
   }
@@ -1840,9 +2465,26 @@ class PostgresWaslStore implements WaslStore {
   async findReviewRequestById(id: number): Promise<PeerReviewRequestRecord | null> {
     return (await this.ds.getRepository(PeerReviewRequestEntity).findOne({ where: { id } })) as PeerReviewRequestRecord | null;
   }
-  async createReviewRequest(input: { authorId: number; projectTitle: string; summary: string; category: string; pointsOffered: number }): Promise<PeerReviewRequestRecord> {
+  async createReviewRequest(input: {
+    authorId: number;
+    projectTitle: string;
+    summary: string;
+    category: string;
+    pointsOffered: number;
+    projectLink?: string | null;
+    projectId?: number | null;
+  }): Promise<PeerReviewRequestRecord> {
     const repo = this.ds.getRepository(PeerReviewRequestEntity);
-    return (await repo.save(repo.create({ ...input, status: 'OPEN' }))) as PeerReviewRequestRecord;
+    return (await repo.save(repo.create({
+      authorId: input.authorId,
+      projectTitle: input.projectTitle,
+      summary: input.summary,
+      category: input.category,
+      pointsOffered: input.pointsOffered,
+      projectLink: input.projectLink ?? null,
+      projectId: input.projectId ?? null,
+      status: 'OPEN',
+    }))) as PeerReviewRequestRecord;
   }
   async updateReviewRequest(id: number, patch: Partial<Pick<PeerReviewRequestRecord, 'status'>>): Promise<PeerReviewRequestRecord | null> {
     const repo = this.ds.getRepository(PeerReviewRequestEntity);
