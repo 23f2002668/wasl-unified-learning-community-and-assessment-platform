@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { PageHeader, StatusBadge, ToggleSwitch } from '../../components/ui/Shared';
-import { useTheme } from '../../context/ThemeContext';
-import { useToast } from '../../context/ToastContext';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { PageHeader, StatusBadge, ToggleSwitch } from '../../components/ui/Shared.tsx';
+import { useTheme } from '../../context/ThemeContext.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
 
 export function SettingsPage() {
   const { theme, toggleTheme } = useTheme();

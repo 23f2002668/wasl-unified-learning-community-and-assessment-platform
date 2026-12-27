@@ -1,7 +1,7 @@
 import { Calendar, Download, FileText } from 'lucide-react';
-import { PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { HR_REPORTS } from '../../data/hrData';
+import { PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { HR_REPORTS } from '../../data/hrData.ts';
 
 export function HrReportsPage() {
   const { showToast } = useToast();

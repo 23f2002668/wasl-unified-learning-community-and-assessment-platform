@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Trash2 } from 'lucide-react';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
 import {
   INITIAL_ADMIN_COURSES,
   INITIAL_ADMIN_JOBS,
   INITIAL_ADMIN_PROJECTS,
   INITIAL_ADMIN_SHORTS,
   type CrudRecord,
-} from '../../data/adminData';
+} from '../../data/adminData.ts';
 
 type TypedItem = CrudRecord & { kind: 'Course' | 'Short' | 'Project' | 'Job' };
 

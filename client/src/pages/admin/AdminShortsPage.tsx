@@ -1,5 +1,5 @@
-import { AdminCrudPage } from '../../components/ui/AdminCrudPage';
-import { INITIAL_ADMIN_SHORTS } from '../../data/adminData';
+import { AdminCrudPage } from '../../components/ui/AdminCrudPage.tsx';
+import { INITIAL_ADMIN_SHORTS } from '../../data/adminData.ts';
 
 export function AdminShortsPage() {
   return (

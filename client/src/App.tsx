@@ -1,64 +1,73 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Shell } from './components/Shell';
-import { ThemeProvider } from './context/ThemeContext';
-import { ToastProvider } from './context/ToastContext';
+import { Shell } from './components/Shell.tsx';
+import { AuthProvider } from './context/AuthContext.tsx';
+import { ThemeProvider } from './context/ThemeContext.tsx';
+import { ToastProvider } from './context/ToastContext.tsx';
+
+// Public pages (Home + role-based Auth)
+import { HomePage } from './pages/HomePage.tsx';
+import { LoginPage } from './pages/LoginPage.tsx';
+import { RegisterPage } from './pages/RegisterPage.tsx';
 
 // Learner pages (18)
-import { DashboardPage } from './pages/learner/DashboardPage';
-import { CommunityPage } from './pages/learner/CommunityPage';
-import { LearningPage } from './pages/learner/LearningPage';
-import { ContinueLearningPage } from './pages/learner/ContinueLearningPage';
-import { RecommendationsPage } from './pages/learner/RecommendationsPage';
-import { ExplorePage } from './pages/learner/ExplorePage';
-import { AssessmentsPage } from './pages/learner/AssessmentsPage';
-import { AssessmentTakePage } from './pages/learner/AssessmentTakePage';
-import { QuizPage } from './pages/learner/QuizPage';
-import { ProjectsPage } from './pages/learner/ProjectsPage';
-import { PeerReviewPage } from './pages/learner/PeerReviewPage';
-import { PeerToPeerLearningPage } from './pages/learner/PeerToPeerLearningPage';
-import { ShortsPage } from './pages/learner/ShortsPage';
-import { MyShortsPage } from './pages/learner/MyShortsPage';
-import { CareerMapPage } from './pages/learner/CareerMapPage';
-import { CareerPage } from './pages/learner/CareerPage';
-import { ProfilePage } from './pages/learner/ProfilePage';
-import { SettingsPage } from './pages/learner/SettingsPage';
+import { DashboardPage } from './pages/learner/DashboardPage.tsx';
+import { LearningPage } from './pages/learner/LearningPage.tsx';
+import { ContinueLearningPage } from './pages/learner/ContinueLearningPage.tsx';
+import { RecommendationsPage } from './pages/learner/RecommendationsPage.tsx';
+import { ExplorePage } from './pages/learner/ExplorePage.tsx';
+import { AssessmentsPage } from './pages/learner/AssessmentsPage.tsx';
+import { AssessmentTakePage } from './pages/learner/AssessmentTakePage.tsx';
+import { QuizPage } from './pages/learner/QuizPage.tsx';
+import { ProjectsPage } from './pages/learner/ProjectsPage.tsx';
+import { PeerReviewPage } from './pages/learner/PeerReviewPage.tsx';
+import { PeerToPeerLearningPage } from './pages/learner/PeerToPeerLearningPage.tsx';
+import { ShortsPage } from './pages/learner/ShortsPage.tsx';
+import { MyShortsPage } from './pages/learner/MyShortsPage.tsx';
+import { CareerMapPage } from './pages/learner/CareerMapPage.tsx';
+import { CareerPage } from './pages/learner/CareerPage.tsx';
+import { ProfilePage } from './pages/learner/ProfilePage.tsx';
+import { SettingsPage } from './pages/learner/SettingsPage.tsx';
 
 // HR pages (9)
-import { HrDashboardPage } from './pages/hr/HrDashboardPage';
-import { HrJobsPage } from './pages/hr/HrJobsPage';
-import { HrCandidatesPage } from './pages/hr/HrCandidatesPage';
-import { HrCandidateProfilePage } from './pages/hr/HrCandidateProfilePage';
-import { HrPipelinePage } from './pages/hr/HrPipelinePage';
-import { HrInterviewsPage } from './pages/hr/HrInterviewsPage';
-import { HrTalentPoolPage } from './pages/hr/HrTalentPoolPage';
-import { HrAnalyticsPage } from './pages/hr/HrAnalyticsPage';
-import { HrReportsPage } from './pages/hr/HrReportsPage';
+import { HrDashboardPage } from './pages/hr/HrDashboardPage.tsx';
+import { HrJobsPage } from './pages/hr/HrJobsPage.tsx';
+import { HrCandidatesPage } from './pages/hr/HrCandidatesPage.tsx';
+import { HrCandidateProfilePage } from './pages/hr/HrCandidateProfilePage.tsx';
+import { HrPipelinePage } from './pages/hr/HrPipelinePage.tsx';
+import { HrInterviewsPage } from './pages/hr/HrInterviewsPage.tsx';
+import { HrTalentPoolPage } from './pages/hr/HrTalentPoolPage.tsx';
+import { HrAnalyticsPage } from './pages/hr/HrAnalyticsPage.tsx';
+import { HrReportsPage } from './pages/hr/HrReportsPage.tsx';
 
 // Admin pages (12)
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { AdminContentPage } from './pages/admin/AdminContentPage';
-import { AdminModerationPage } from './pages/admin/AdminModerationPage';
-import { AdminProjectsPage } from './pages/admin/AdminProjectsPage';
-import { AdminCoursesPage } from './pages/admin/AdminCoursesPage';
-import { AdminShortsPage } from './pages/admin/AdminShortsPage';
-import { AdminAssessmentsPage } from './pages/admin/AdminAssessmentsPage';
-import { AdminJobsPage } from './pages/admin/AdminJobsPage';
-import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
-import { AdminAuditPage } from './pages/admin/AdminAuditPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage.tsx';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage.tsx';
+import { AdminContentPage } from './pages/admin/AdminContentPage.tsx';
+import { AdminModerationPage } from './pages/admin/AdminModerationPage.tsx';
+import { AdminProjectsPage } from './pages/admin/AdminProjectsPage.tsx';
+import { AdminCoursesPage } from './pages/admin/AdminCoursesPage.tsx';
+import { AdminShortsPage } from './pages/admin/AdminShortsPage.tsx';
+import { AdminAssessmentsPage } from './pages/admin/AdminAssessmentsPage.tsx';
+import { AdminJobsPage } from './pages/admin/AdminJobsPage.tsx';
+import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage.tsx';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage.tsx';
+import { AdminAuditPage } from './pages/admin/AdminAuditPage.tsx';
 
 export default function App() {
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <HashRouter>
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <AuthProvider>
+        <ToastProvider>
+          <HashRouter>
+            <Routes>
+              {/* Public Home & Role-Based Auth */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
 
             {/* Learner portal (17 in Shell + 1 distraction-free exam runner) */}
             <Route path="/dashboard" element={<Shell portal="learner"><DashboardPage /></Shell>} />
-            <Route path="/community" element={<Shell portal="learner"><CommunityPage /></Shell>} />
             <Route path="/learning" element={<Shell portal="learner"><LearningPage /></Shell>} />
             <Route path="/continue-learning" element={<Shell portal="learner"><ContinueLearningPage /></Shell>} />
             <Route path="/recommendations" element={<Shell portal="learner"><RecommendationsPage /></Shell>} />
@@ -101,10 +110,11 @@ export default function App() {
             <Route path="/admin/settings" element={<Shell portal="admin"><AdminSettingsPage /></Shell>} />
             <Route path="/admin/audit" element={<Shell portal="admin"><AdminAuditPage /></Shell>} />
 
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-        </HashRouter>
-      </ToastProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </HashRouter>
+        </ToastProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

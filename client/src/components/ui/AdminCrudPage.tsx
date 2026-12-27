@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
-import { useToast } from '../../context/ToastContext';
-import type { CrudRecord } from '../../data/adminData';
-import { Drawer } from './Drawer';
-import { ConfirmModal } from './Modal';
-import { PageHeader, StatCard, StatusBadge } from './Shared';
+import { useToast } from '../../context/ToastContext.tsx';
+import type { CrudRecord } from '../../data/adminData.ts';
+import { Drawer } from './Drawer.tsx';
+import { ConfirmModal } from './Modal.tsx';
+import { PageHeader, StatCard, StatusBadge } from './Shared.tsx';
 
 const STATUS_ORDER: CrudRecord['status'][] = ['Active', 'Published', 'Pending', 'Draft', 'Suspended', 'Archived'];
 

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, Eye, Heart, Plus, Trash2, UploadCloud } from 'lucide-react';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { FilterTabs, PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_MY_SHORTS, type MyShortItem } from '../../data/learnerData';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { FilterTabs, PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_MY_SHORTS, type MyShortItem } from '../../data/learnerData.ts';
 
 export function MyShortsPage() {
   const { showToast } = useToast();

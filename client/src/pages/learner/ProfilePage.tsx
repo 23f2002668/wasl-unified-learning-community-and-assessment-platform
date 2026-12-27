@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Camera, CheckCircle2, Eye, EyeOff, ShieldAlert } from 'lucide-react';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg,#1D3E8F,#6C8BF5)',

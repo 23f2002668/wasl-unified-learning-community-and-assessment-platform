@@ -1,5 +1,5 @@
-import { BarChartWeekly, HorizontalBars, LineChartSvg } from '../../components/ui/Charts';
-import { PageHeader, StatCard } from '../../components/ui/Shared';
+import { BarChartWeekly, HorizontalBars, LineChartSvg } from '../../components/ui/Charts.tsx';
+import { PageHeader, StatCard } from '../../components/ui/Shared.tsx';
 
 export function AdminAnalyticsPage() {
   return (

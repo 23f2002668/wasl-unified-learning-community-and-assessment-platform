@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Database, RefreshCw, ShieldAlert } from 'lucide-react';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { PageHeader, ToggleSwitch } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { PageHeader, ToggleSwitch } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
 
 export function AdminSettingsPage() {
   const { showToast } = useToast();

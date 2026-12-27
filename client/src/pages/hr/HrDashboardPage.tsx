@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Plus, Users } from 'lucide-react';
-import { BarChartWeekly, HorizontalBars } from '../../components/ui/Charts';
-import { Drawer } from '../../components/ui/Drawer';
-import { PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_CANDIDATES, INITIAL_HR_JOBS, type HrJob } from '../../data/hrData';
+import { BarChartWeekly, HorizontalBars } from '../../components/ui/Charts.tsx';
+import { Drawer } from '../../components/ui/Drawer.tsx';
+import { PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_CANDIDATES, INITIAL_HR_JOBS, type HrJob } from '../../data/hrData.ts';
 
 export function HrDashboardPage() {
   const { showToast } = useToast();

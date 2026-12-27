@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Mail, MessageSquare, Send } from 'lucide-react';
-import { PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_CANDIDATES } from '../../data/hrData';
+import { PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_CANDIDATES } from '../../data/hrData.ts';
 
 const TEMPLATES = [
   { id: 'check', label: 'Check in', subject: 'Checking in on your WASL profile', body: 'Hi {name},\n\nWe noticed your strong progress in {skills}. Are you currently open to exploring new opportunities this quarter?\n\nBest,\nHana Rahman · TechCorp' },

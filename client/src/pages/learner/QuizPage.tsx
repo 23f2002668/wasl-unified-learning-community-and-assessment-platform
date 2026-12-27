@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, Flame, Heart, Plus, Trophy, XCircle, Zap } from 'lucide-react';
-import { Modal } from '../../components/ui/Modal';
-import { PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_QUIZ_FEED, type QuizFeedItem } from '../../data/learnerData';
+import { Modal } from '../../components/ui/Modal.tsx';
+import { PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_QUIZ_FEED, type QuizFeedItem } from '../../data/learnerData.ts';
 
 export function QuizPage() {
   const { showToast } = useToast();

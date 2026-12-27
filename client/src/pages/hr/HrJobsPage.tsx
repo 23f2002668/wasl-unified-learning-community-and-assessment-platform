@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { MapPin, Plus, Users } from 'lucide-react';
-import { Drawer } from '../../components/ui/Drawer';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_HR_JOBS, type HrJob } from '../../data/hrData';
+import { Drawer } from '../../components/ui/Drawer.tsx';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_HR_JOBS, type HrJob } from '../../data/hrData.ts';
 
 export function HrJobsPage() {
   const { showToast } = useToast();

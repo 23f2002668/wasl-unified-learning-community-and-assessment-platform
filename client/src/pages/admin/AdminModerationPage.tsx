@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { CheckCircle2, Flag, Trash2 } from 'lucide-react';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { FilterTabs, PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_MODERATION, type ModerationReport } from '../../data/adminData';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { FilterTabs, PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_MODERATION, type ModerationReport } from '../../data/adminData.ts';
 
 export function AdminModerationPage() {
   const { showToast } = useToast();

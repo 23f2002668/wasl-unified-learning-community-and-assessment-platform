@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageSquare, Search, Trash2 } from 'lucide-react';
-import { PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_CANDIDATES } from '../../data/hrData';
+import { PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_CANDIDATES } from '../../data/hrData.ts';
 
 export function HrTalentPoolPage() {
   const { showToast } = useToast();

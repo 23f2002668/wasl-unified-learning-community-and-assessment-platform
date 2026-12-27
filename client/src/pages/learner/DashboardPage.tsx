@@ -1,323 +1,547 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Award,
-  BookOpen,
-  Calendar,
+  Bell,
   CheckCircle2,
   Clock,
-  Flame,
-  Lightbulb,
-  Play,
-  Sparkles,
-  Target,
+  FileText,
   TrendingUp,
 } from 'lucide-react';
-import { BarChartWeekly, HorizontalBars, LineChartSvg } from '../../components/ui/Charts';
-import { ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { ENROLLED_COURSES, RECOMMENDATIONS } from '../../data/coursesData';
+import { HorizontalBars, LineChartSvg } from '../../components/ui/Charts.tsx';
+import { StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { authApi, type SafeUser } from '../../lib/api.ts';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+
+/* ─── backend shapes (match what the server returns) ──────────── */
+interface AssessmentRow {
+  id: number;
+  title: string;
+  description?: string;
+  type?: string;
+  difficulty?: string;
+  status?: string;
+  categoryName?: string;
+  startAt?: string | null;
+  endAt?: string | null;
+  timeLimitMinutes?: number | null;
+  attemptLimit?: number;
+}
+
+interface AttemptRow {
+  id: number;
+  assessmentId: number;
+  studentId?: number;
+  attemptNumber: number;
+  status: string;
+  startedAt?: string;
+  submittedAt?: string | null;
+  score: number | null;
+  maxScore: number | null;
+}
+
+interface NotificationRow {
+  id: number;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt?: string;
+}
+
+function unwrap<T>(raw: any): T[] {
+  if (Array.isArray(raw)) return raw as T[];
+  if (Array.isArray(raw?.items)) return raw.items as T[];
+  if (Array.isArray(raw?.data)) return raw.data as T[];
+  if (Array.isArray(raw?.results)) return raw.results as T[];
+  return [];
+}
+
+function readToken(): string | null {
+  try {
+    return (
+        localStorage.getItem('wasl.token') ||
+        localStorage.getItem('wasl-token') ||
+        localStorage.getItem('token') ||
+        null
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function apiFetch<T>(path: string): Promise<T> {
+  const token = readToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}${path}`, { headers, credentials: 'include' });
+  if (!res.ok) throw new Error(`${path} → ${res.status}`);
+  return (await res.json()) as T;
+}
+
+async function loadAttempts(userId: number): Promise<AttemptRow[]> {
+  try {
+    const raw = await apiFetch<any>('/attempts/mine');
+    return unwrap<AttemptRow>(raw);
+  } catch {
+    try {
+      const raw = await apiFetch<any>('/attempts');
+      const list = unwrap<AttemptRow>(raw);
+      return list.filter((a) => a.studentId === undefined || a.studentId === userId);
+    } catch {
+      return [];
+    }
+  }
+}
+
+/* ─── component ─────────────────────────────────────────────────── */
 export function DashboardPage() {
-  const upcoming = [
-    { day: '26', month: 'DEC', title: 'SQL Joins & CTE Mastery Check', meta: 'Assessment · 15 min · Due today', to: '/assessments', tone: 'signal' as const },
-    { day: '28', month: 'DEC', title: 'Peer session with Layla Hassan', meta: 'React architecture · 18:00', to: '/peer-to-peer-learning', tone: 'brand' as const },
-    { day: '30', month: 'DEC', title: 'WASL Dashboard Redesign submission', meta: 'Project · 3/5 checklist done', to: '/projects', tone: 'success' as const },
-  ];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [user, setUser] = useState<SafeUser | null>(null);
+  const [assessments, setAssessments] = useState<AssessmentRow[]>([]);
+  const [attempts, setAttempts] = useState<AttemptRow[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
 
-  const insights = [
-    { title: 'Strongest momentum in Frontend', body: 'Your average score climbed +8% across React and CSS Grid assessments over the last 3 weeks.', tone: 'brand' as const },
-    { title: 'Quick win before Friday', body: 'Finishing 2 SQL Chapter 6 resources raises your Data Readiness score to 78%.', tone: 'signal' as const },
-    { title: 'Employer visibility rising', body: '2 partner HR teams viewed your peer-reviewed Dashboard Redesign this week.', tone: 'success' as const },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await authApi.me();
+        if (cancelled) return;
+        const meUser = me.user as SafeUser;
+        setUser(meUser);
 
-  const activity = [
-    { title: 'Completed “Visualizing INNER, LEFT & FULL OUTER joins”', sub: 'SQL Fundamentals · 24m ago', icon: <CheckCircle2 className="w-4 h-4" />, color: 'var(--success)' },
-    { title: 'Scored 92% on Semantic HTML & ARIA Foundations', sub: 'Assessments · 3d ago', icon: <Award className="w-4 h-4" />, color: 'var(--brand)' },
-    { title: 'Submitted peer review for Layla Hassan', sub: 'Peer Review · +45 pts · 4d ago', icon: <Sparkles className="w-4 h-4" />, color: 'var(--signal)' },
-    { title: 'Published short “Understanding React Keys in 50s”', sub: 'Creator Studio · 4.8k views', icon: <Play className="w-4 h-4" />, color: 'var(--brand)' },
-  ];
+        const isStudent = meUser.role === 'STUDENT';
+        const tasks: Promise<unknown>[] = [
+          apiFetch<any>('/assessments'),
+          apiFetch<any>('/notifications'),
+        ];
+        if (isStudent) tasks.push(loadAttempts(meUser.id));
+
+        const results = await Promise.allSettled(tasks);
+        if (cancelled) return;
+
+        const [aR, nR, atR] = results;
+        if (aR.status === 'fulfilled') setAssessments(unwrap<AssessmentRow>(aR.value));
+        if (nR.status === 'fulfilled') setNotifications(unwrap<NotificationRow>(nR.value));
+        if (atR && atR.status === 'fulfilled') setAttempts(atR.value as AttemptRow[]);
+      } catch (e) {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : 'Failed to load dashboard.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const available = useMemo(
+      () => assessments.filter((a) => a.status === 'PUBLISHED'),
+      [assessments]
+  );
+
+  const upcoming = useMemo(() => {
+    const now = Date.now();
+    return assessments.filter(
+        (a) => a.status === 'PUBLISHED' && a.startAt && new Date(a.startAt).getTime() > now
+    );
+  }, [assessments]);
+
+  const graded = useMemo(
+      () =>
+          attempts
+              .filter(
+                  (a) => a.status === 'GRADED' && a.score !== null && a.maxScore && a.maxScore > 0
+              )
+              .sort(
+                  (a, b) =>
+                      new Date(a.startedAt || '').getTime() - new Date(b.startedAt || '').getTime()
+              ),
+      [attempts]
+  );
+
+  const avgScore = graded.length
+      ? Math.round(
+      (graded.reduce((s, a) => s + (a.score! / a.maxScore!) * 100, 0) / graded.length) * 10
+  ) / 10
+      : null;
+
+  const unread = notifications.filter((n) => !n.isRead).length;
+
+  const titleById = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const a of assessments) m.set(a.id, a.title);
+    return m;
+  }, [assessments]);
+
+  const scoreSeries = useMemo(() => {
+    const recent = graded.slice(-8);
+    return {
+      labels: recent.map((a) => {
+        const t = titleById.get(a.assessmentId) || `#${a.assessmentId}`;
+        return t.length > 12 ? t.slice(0, 10) + '…' : t;
+      }),
+      values: recent.map((a) => Math.round((a.score! / a.maxScore!) * 100)),
+    };
+  }, [graded, titleById]);
+
+  const perAssessment = useMemo(() => {
+    if (!graded.length) return [];
+    const totals = new Map<number, { earned: number; max: number }>();
+    for (const att of graded) {
+      const cur = totals.get(att.assessmentId) ?? { earned: 0, max: 0 };
+      cur.earned += att.score!;
+      cur.max += att.maxScore!;
+      totals.set(att.assessmentId, cur);
+    }
+    return Array.from(totals.entries())
+        .map(([id, { earned, max }]) => ({
+          label: titleById.get(id) || `Assessment #${id}`,
+          value: max > 0 ? Math.round((earned / max) * 100) : 0,
+        }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 5);
+  }, [graded, titleById]);
+
+  if (loading) {
+    return (
+        <div
+            className="wasl-card-flat p-8 text-center text-[13px]"
+            style={{ color: 'var(--muted)' }}
+        >
+          Loading your dashboard…
+        </div>
+    );
+  }
+
+  if (error) {
+    return (
+        <div className="wasl-card-flat p-8 text-center space-y-3">
+          <div className="text-[15px] font-semibold" style={{ color: 'var(--ink)' }}>
+            {error}
+          </div>
+          <Link to="/login" className="wasl-btn-primary inline-flex">
+            Go to login <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+    );
+  }
+
+  if (!user) return null;
+
+  const firstName = user.displayName.split(' ')[0] || user.displayName;
+  const isStudent = user.role === 'STUDENT';
 
   return (
-    <div className="space-y-6 animate-rise">
-      {/* Welcome Hero */}
-      <section
-        className="wasl-card p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden"
-        style={{ background: 'linear-gradient(125deg, var(--surface) 55%, var(--brand-soft) 100%)' }}
-      >
-        <div className="min-w-0 max-w-2xl">
-          <div className="text-[11px] font-bold uppercase tracking-[0.15em] mb-2" style={{ color: 'var(--brand)' }}>
-            Frontend Pathway · Week 6
-          </div>
-          <h1 className="font-display text-[36px] sm:text-[44px] leading-[1.04] font-normal" style={{ color: 'var(--ink)' }}>
-            Welcome back, <em className="serif-em">Amina</em>.
-          </h1>
-          <p className="mt-2 text-[14.5px]" style={{ color: 'var(--muted)' }}>
-            You’re on a 12-day learning streak. Pick up right at SQL Joins &amp; CTEs or tackle one quick assessment before tonight’s peer session.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            <Link to="/continue-learning?course=sql-fund" className="wasl-btn-primary">
-              <Play className="w-4 h-4" /> Continue Learning
-            </Link>
-            <Link to="/assessments" className="wasl-btn-ghost">
-              View Assessments <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 shrink-0 lg:w-[270px]">
-          <div className="rounded-xl p-3.5 border" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--signal)' }}>
-              <Flame className="w-3.5 h-3.5" /> Streak
+      <div className="space-y-6 animate-rise">
+        {/* Welcome Hero — real user */}
+        <section
+            className="wasl-card p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden"
+            style={{ background: 'linear-gradient(125deg, var(--surface) 55%, var(--brand-soft) 100%)' }}
+        >
+          <div className="min-w-0 max-w-2xl">
+            <div
+                className="text-[11px] font-bold uppercase tracking-[0.15em] mb-2"
+                style={{ color: 'var(--brand)' }}
+            >
+              {isStudent ? 'Learner Dashboard' : `${user.role} Dashboard`}
+              {user.organization ? ` · ${user.organization}` : ''}
             </div>
-            <div className="font-display text-[30px] leading-tight mt-1 tabular-nums">12 days</div>
-          </div>
-          <div className="rounded-xl p-3.5 border" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--brand)' }}>
-              <Target className="w-3.5 h-3.5" /> Goal
-            </div>
-            <div className="font-display text-[30px] leading-tight mt-1 tabular-nums">82%</div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5 KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        <StatCard label="Active Courses" value="6" delta="+1" sub="this month" spark={[3, 4, 4, 5, 5, 6]} />
-        <StatCard label="Hours Learned" value="38.5h" delta="+6.2h" sub="vs last wk" spark={[18, 22, 26, 29, 32, 38]} />
-        <StatCard label="Avg Assessment" value="89%" delta="+4%" sub="last 5 quizzes" spark={[79, 82, 84, 86, 85, 89]} sparkColor="var(--success)" />
-        <StatCard label="Peer Points" value="640" delta="+95" sub="available" spark={[380, 420, 470, 510, 560, 640]} sparkColor="var(--signal)" />
-        <StatCard label="Career Match" value="91%" delta="+5%" sub="Frontend role" spark={[76, 80, 82, 85, 88, 91]} />
-      </div>
-
-      {/* Continue Learning + Upcoming */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="wasl-card-flat p-5 lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="font-display text-[26px] leading-tight">Continue Learning</h2>
-              <p className="text-[12.8px]" style={{ color: 'var(--muted)' }}>
-                Pick up where you left off across your enrolled courses.
-              </p>
-            </div>
-            <Link to="/learning" className="text-[13px] font-semibold inline-flex items-center gap-1" style={{ color: 'var(--brand)' }}>
-              All courses <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {ENROLLED_COURSES.slice(0, 4).map((course) => (
-              <Link
-                key={course.slug}
-                to={`/continue-learning?course=${course.slug}`}
-                className="group rounded-xl border p-4 flex flex-col gap-3 hover:border-[var(--brand)] transition-colors"
-                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="w-10 h-10 rounded-xl grid place-items-center text-white shrink-0" style={{ background: course.gradient }}>
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <StatusBadge tone="brand">{course.category}</StatusBadge>
-                </div>
-                <div>
-                  <div className="font-semibold text-[14px] leading-snug group-hover:text-[var(--brand)] transition-colors" style={{ color: 'var(--ink)' }}>
-                    {course.title}
-                  </div>
-                  <div className="text-[12px] mt-1" style={{ color: 'var(--muted)' }}>
-                    {course.lastLesson}
-                  </div>
-                </div>
-                <div className="mt-auto pt-1">
-                  <div className="flex justify-between text-[11.5px] font-semibold mb-1.5 tabular-nums">
-                    <span style={{ color: 'var(--muted)' }}>{course.lessonsDone}/{course.lessonsTotal} lessons</span>
-                    <span style={{ color: 'var(--ink)' }}>{course.progress}%</span>
-                  </div>
-                  <ProgressBar value={course.progress} />
-                </div>
+            <h1
+                className="font-display text-[36px] sm:text-[44px] leading-[1.04] font-normal"
+                style={{ color: 'var(--ink)' }}
+            >
+              Welcome back, <em className="serif-em">{firstName}</em>.
+            </h1>
+            <p className="mt-2 text-[14.5px]" style={{ color: 'var(--muted)' }}>
+              {attempts.length === 0
+                  ? `Your account is active. You have ${available.length} published assessment${available.length === 1 ? '' : 's'} ready to start.`
+                  : `You have completed ${attempts.length} attempt${attempts.length === 1 ? '' : 's'} across ${available.length} open assessment${available.length === 1 ? '' : 's'}.`}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link to="/assessments" className="wasl-btn-primary">
+                <FileText className="w-4 h-4" /> Browse Assessments
               </Link>
-            ))}
-          </div>
-        </section>
-
-        <section className="wasl-card-flat p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-[26px] leading-tight">Upcoming</h2>
-            <Calendar className="w-4 h-4" style={{ color: 'var(--muted)' }} />
-          </div>
-          <div className="space-y-3 flex-1">
-            {upcoming.map((item, i) => (
-              <Link
-                key={i}
-                to={item.to}
-                className="flex items-center gap-3.5 rounded-xl border p-3 hover:border-[var(--brand)] transition-colors"
-                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
-              >
-                <div
-                  className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 border"
-                  style={{
-                    background: item.tone === 'signal' ? 'var(--signal-soft)' : item.tone === 'success' ? 'var(--success-soft)' : 'var(--brand-soft)',
-                    borderColor: 'transparent',
-                    color: item.tone === 'signal' ? 'var(--signal)' : item.tone === 'success' ? 'var(--success)' : 'var(--brand-deep)',
-                  }}
-                >
-                  <span className="text-[16px] font-bold leading-none tabular-nums">{item.day}</span>
-                  <span className="text-[9.5px] font-bold tracking-wider mt-0.5">{item.month}</span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold truncate" style={{ color: 'var(--ink)' }}>
-                    {item.title}
-                  </div>
-                  <div className="text-[12px] truncate" style={{ color: 'var(--muted)' }}>
-                    {item.meta}
-                  </div>
-                </div>
+              <Link to="/profile" className="wasl-btn-ghost">
+                View Profile <ArrowRight className="w-4 h-4" />
               </Link>
-            ))}
-          </div>
-          <Link to="/career-map" className="wasl-btn-ghost w-full mt-4">
-            Open Career Map
-          </Link>
-        </section>
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="wasl-card-flat p-5 lg:col-span-2">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="font-display text-[26px] leading-tight">Assessment Performance</h2>
-              <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
-                Score trajectory across your last 8 graded checks
-              </p>
             </div>
-            <StatusBadge tone="success">
-              <TrendingUp className="w-3.5 h-3.5" /> +11 pts
-            </StatusBadge>
           </div>
-          <LineChartSvg
-            labels={['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8']}
-            values={[74, 78, 76, 82, 85, 84, 88, 92]}
-            suffix="%"
-          />
-        </section>
-
-        <section className="wasl-card-flat p-5">
-          <h2 className="font-display text-[26px] leading-tight">Weekly Activity</h2>
-          <p className="text-[12.5px] mb-2" style={{ color: 'var(--muted)' }}>
-            Hours logged across lessons &amp; labs
-          </p>
-          <BarChartWeekly
-            items={[
-              { label: 'Mon', value: 2.4 },
-              { label: 'Tue', value: 3.1 },
-              { label: 'Wed', value: 1.8 },
-              { label: 'Thu', value: 4.2 },
-              { label: 'Fri', value: 2.9 },
-              { label: 'Sat', value: 3.5 },
-              { label: 'Sun', value: 2.0 },
-            ]}
-          />
-        </section>
-      </div>
-
-      {/* Subject-wise & Insights */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="wasl-card-flat p-5">
-          <h2 className="font-display text-[25px] leading-tight mb-4">Subject Mastery</h2>
-          <HorizontalBars
-            items={[
-              { label: 'Responsive Web & CSS', value: 92 },
-              { label: 'React & TypeScript', value: 84 },
-              { label: 'SQL & Relational Design', value: 72 },
-              { label: 'Python & Pandas', value: 64 },
-              { label: 'Algorithms & Graphs', value: 51 },
-            ]}
-          />
-        </section>
-
-        <section className="wasl-card-flat p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-[25px] leading-tight">Smart Insights</h2>
-            <Lightbulb className="w-4 h-4" style={{ color: 'var(--signal)' }} />
-          </div>
-          <div className="space-y-3">
-            {insights.map((ins, i) => (
-              <div
-                key={i}
+          <div className="grid grid-cols-2 gap-3 shrink-0 lg:w-[270px]">
+            <div
                 className="rounded-xl p-3.5 border"
-                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
+                style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}
+            >
+              <div
+                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--brand)' }}
               >
-                <div className="flex items-center gap-2 mb-1">
-                  <StatusBadge tone={ins.tone}>{ins.tone === 'brand' ? 'Strength' : ins.tone === 'signal' ? 'Focus' : 'Career'}</StatusBadge>
-                  <span className="text-[13px] font-semibold" style={{ color: 'var(--ink)' }}>
-                    {ins.title}
-                  </span>
+                <FileText className="w-3.5 h-3.5" /> Available
+              </div>
+              <div className="font-display text-[30px] leading-tight mt-1 tabular-nums">
+                {available.length}
+              </div>
+            </div>
+            <div
+                className="rounded-xl p-3.5 border"
+                style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}
+            >
+              <div
+                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--signal)' }}
+              >
+                <Bell className="w-3.5 h-3.5" /> Unread
+              </div>
+              <div className="font-display text-[30px] leading-tight mt-1 tabular-nums">
+                {unread}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* KPI cards — real counts */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCard
+              label="Available assessments"
+              value={String(available.length)}
+              sub="published"
+          />
+          <StatCard label="Upcoming" value={String(upcoming.length)} sub="scheduled" />
+          <StatCard
+              label="Your attempts"
+              value={String(attempts.length)}
+              sub={attempts.length > 0 ? 'recorded' : 'none yet'}
+          />
+          <StatCard
+              label="Average score"
+              value={avgScore !== null ? `${avgScore}%` : '—'}
+              sub={graded.length > 0 ? `across ${graded.length} graded` : 'no graded attempts'}
+          />
+        </div>
+
+        {/* Charts — ONLY if user has graded attempts */}
+        {graded.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <section className="wasl-card-flat p-5 lg:col-span-2">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 className="font-display text-[26px] leading-tight">
+                      Assessment Performance
+                    </h2>
+                    <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
+                      Your last {Math.min(graded.length, 8)} graded attempts
+                    </p>
+                  </div>
+                  <StatusBadge tone="success">
+                    <TrendingUp className="w-3.5 h-3.5" /> {graded.length} graded
+                  </StatusBadge>
                 </div>
-                <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--muted)' }}>
-                  {ins.body}
+                <LineChartSvg
+                    labels={scoreSeries.labels}
+                    values={scoreSeries.values}
+                    suffix="%"
+                />
+              </section>
+              <section className="wasl-card-flat p-5">
+                <h2 className="font-display text-[26px] leading-tight mb-4">
+                  Best Assessment Scores
+                </h2>
+                <HorizontalBars items={perAssessment} />
+              </section>
+            </div>
+        )}
+
+        {/* Available Assessments + Your Attempts */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <section className="wasl-card-flat p-5 lg:col-span-2">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="font-display text-[26px] leading-tight">
+                  Available Assessments
+                </h2>
+                <p className="text-[12.8px]" style={{ color: 'var(--muted)' }}>
+                  Published and open for attempts
                 </p>
               </div>
-            ))}
-          </div>
-        </section>
+              <Link
+                  to="/assessments"
+                  className="text-[13px] font-semibold inline-flex items-center gap-1"
+                  style={{ color: 'var(--brand)' }}
+              >
+                See all <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
 
+            {available.length === 0 ? (
+                <div
+                    className="text-[13px] p-4 rounded-xl border text-center"
+                    style={{
+                      color: 'var(--muted)',
+                      background: 'var(--surface-2)',
+                      borderColor: 'var(--line)',
+                    }}
+                >
+                  No assessments are open right now.
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {available.slice(0, 4).map((a) => (
+                      <Link
+                          key={a.id}
+                          to={`/assessments?id=${a.id}`}
+                          className="group flex items-center gap-3.5 rounded-xl border p-3 hover:border-[var(--brand)] transition-colors"
+                          style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
+                      >
+                        <div
+                            className="w-10 h-10 rounded-lg grid place-items-center shrink-0"
+                            style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
+                        >
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div
+                              className="text-[13.5px] font-semibold truncate"
+                              style={{ color: 'var(--ink)' }}
+                          >
+                            {a.title}
+                          </div>
+                          <div
+                              className="text-[12px] truncate"
+                              style={{ color: 'var(--muted)' }}
+                          >
+                            {a.categoryName || a.difficulty || a.type || 'Assessment'}
+                            {a.timeLimitMinutes ? ` · ${a.timeLimitMinutes} min` : ''}
+                          </div>
+                        </div>
+                        <ArrowRight
+                            className="w-4 h-4 shrink-0"
+                            style={{ color: 'var(--muted)' }}
+                        />
+                      </Link>
+                  ))}
+                </div>
+            )}
+          </section>
+
+          <section className="wasl-card-flat p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-[26px] leading-tight">Your Attempts</h2>
+              <Clock className="w-4 h-4" style={{ color: 'var(--muted)' }} />
+            </div>
+
+            {attempts.length === 0 ? (
+                <div
+                    className="text-[13px] p-4 rounded-xl border text-center flex-1 grid place-items-center"
+                    style={{
+                      color: 'var(--muted)',
+                      background: 'var(--surface-2)',
+                      borderColor: 'var(--line)',
+                    }}
+                >
+                  No attempts yet. Start an assessment to record your first score.
+                </div>
+            ) : (
+                <div className="space-y-2.5">
+                  {attempts.slice(0, 5).map((att) => (
+                      <div
+                          key={att.id}
+                          className="flex items-center gap-3 rounded-xl border p-3"
+                          style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
+                      >
+                        <div
+                            className="w-10 h-10 rounded-lg grid place-items-center shrink-0"
+                            style={{
+                              background:
+                                  att.status === 'GRADED' ? 'var(--success-soft)' : 'var(--brand-soft)',
+                              color:
+                                  att.status === 'GRADED' ? 'var(--success)' : 'var(--brand)',
+                            }}
+                        >
+                          {att.status === 'GRADED' ? (
+                              <CheckCircle2 className="w-4 h-4" />
+                          ) : (
+                              <Clock className="w-4 h-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div
+                              className="text-[13px] font-semibold truncate"
+                              style={{ color: 'var(--ink)' }}
+                          >
+                            {titleById.get(att.assessmentId) || `Assessment #${att.assessmentId}`}
+                          </div>
+                          <div
+                              className="text-[11.5px] truncate"
+                              style={{ color: 'var(--muted)' }}
+                          >
+                            Attempt #{att.attemptNumber} ·{' '}
+                            {att.status === 'GRADED' &&
+                            att.score !== null &&
+                            att.maxScore !== null
+                                ? `${att.score}/${att.maxScore} (${Math.round(
+                                    (att.score / att.maxScore) * 100
+                                )}%)`
+                                : att.status.replace(/_/g, ' ')}
+                          </div>
+                        </div>
+                      </div>
+                  ))}
+                </div>
+            )}
+          </section>
+        </div>
+
+        {/* Notifications */}
         <section className="wasl-card-flat p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-[25px] leading-tight">Recent Activity</h2>
-            <Clock className="w-4 h-4" style={{ color: 'var(--muted)' }} />
+            <div>
+              <h2 className="font-display text-[26px] leading-tight">Notifications</h2>
+              <p className="text-[12.8px]" style={{ color: 'var(--muted)' }}>
+                Updates from your account and assessments
+              </p>
+            </div>
+            <Bell className="w-4 h-4" style={{ color: 'var(--muted)' }} />
           </div>
-          <div className="space-y-3.5">
-            {activity.map((item, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div
-                  className="w-8 h-8 rounded-lg grid place-items-center shrink-0 mt-0.5"
-                  style={{ background: 'var(--surface-2)', color: item.color }}
-                >
-                  {item.icon}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-medium leading-snug" style={{ color: 'var(--ink-2)' }}>
-                    {item.title}
-                  </div>
-                  <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--faint)' }}>
-                    {item.sub}
-                  </div>
-                </div>
+
+          {notifications.length === 0 ? (
+              <div
+                  className="text-[13px] p-4 rounded-xl border text-center"
+                  style={{
+                    color: 'var(--muted)',
+                    background: 'var(--surface-2)',
+                    borderColor: 'var(--line)',
+                  }}
+              >
+                You have no notifications yet.
               </div>
-            ))}
-          </div>
+          ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {notifications.slice(0, 6).map((n) => (
+                    <div
+                        key={n.id}
+                        className="rounded-xl p-3.5 border"
+                        style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <StatusBadge tone={n.isRead ? 'neutral' : 'brand'}>
+                          {n.isRead ? 'Read' : 'New'}
+                        </StatusBadge>
+                        <span
+                            className="text-[13px] font-semibold truncate"
+                            style={{ color: 'var(--ink)' }}
+                        >
+                    {n.title}
+                  </span>
+                      </div>
+                      <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
+                        {n.message}
+                      </p>
+                    </div>
+                ))}
+              </div>
+          )}
         </section>
       </div>
-
-      {/* Recommended For You */}
-      <section className="wasl-card-flat p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="font-display text-[26px] leading-tight">Recommended For You</h2>
-            <p className="text-[12.8px]" style={{ color: 'var(--muted)' }}>
-              Curated modules tied to your current assessments and target role
-            </p>
-          </div>
-          <Link to="/recommendations" className="text-[13px] font-semibold inline-flex items-center gap-1" style={{ color: 'var(--brand)' }}>
-            See all <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {RECOMMENDATIONS.slice(0, 3).map((rec) => (
-            <div key={rec.id} className="rounded-xl border overflow-hidden flex flex-col" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-              <div className="h-24 p-4 flex items-end justify-between text-white" style={{ background: rec.gradient }}>
-                <span className="text-[11px] font-semibold uppercase tracking-wider opacity-90">{rec.category}</span>
-                <span className="rounded-md bg-black/25 backdrop-blur px-2 py-0.5 text-[11px] font-bold">{rec.match}% match</span>
-              </div>
-              <div className="p-4 flex-1 flex flex-col">
-                <div className="font-semibold text-[14.5px]" style={{ color: 'var(--ink)' }}>{rec.title}</div>
-                <p className="text-[12.5px] mt-1.5 flex-1" style={{ color: 'var(--muted)' }}>{rec.why}</p>
-                <div className="mt-3 flex items-center justify-between text-[12px]" style={{ color: 'var(--faint)' }}>
-                  <span>{rec.duration} · {rec.level}</span>
-                  <Link to="/explore" className="font-semibold" style={{ color: 'var(--brand)' }}>Explore →</Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
   );
 }

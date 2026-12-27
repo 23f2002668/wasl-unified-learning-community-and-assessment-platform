@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Calendar, Clock, Video } from 'lucide-react';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_INTERVIEWS, type InterviewItem } from '../../data/hrData';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_INTERVIEWS, type InterviewItem } from '../../data/hrData.ts';
 
 export function HrInterviewsPage() {
   const { showToast } = useToast();

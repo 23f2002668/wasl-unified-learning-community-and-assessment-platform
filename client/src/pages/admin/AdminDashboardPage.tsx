@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { Drawer } from '../../components/ui/Drawer';
-import { ConfirmModal } from '../../components/ui/Modal';
-import { FilterTabs, PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
+import { Drawer } from '../../components/ui/Drawer.tsx';
+import { ConfirmModal } from '../../components/ui/Modal.tsx';
+import { FilterTabs, PageHeader, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
 import {
   INITIAL_ADMIN_COURSES,
   INITIAL_ADMIN_JOBS,
@@ -11,7 +11,7 @@ import {
   INITIAL_ADMIN_SHORTS,
   INITIAL_ADMIN_USERS,
   type CrudRecord,
-} from '../../data/adminData';
+} from '../../data/adminData.ts';
 
 type AdminTab = 'users' | 'courses' | 'shorts' | 'projects' | 'jobs';
 

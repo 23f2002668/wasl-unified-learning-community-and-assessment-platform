@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Award, Plus, Star } from 'lucide-react';
-import { Drawer } from '../../components/ui/Drawer';
-import { Modal } from '../../components/ui/Modal';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_PEER_REVIEWS, type PeerReviewItem } from '../../data/learnerData';
+import { Drawer } from '../../components/ui/Drawer.tsx';
+import { Modal } from '../../components/ui/Modal.tsx';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_PEER_REVIEWS, type PeerReviewItem } from '../../data/learnerData.ts';
 
 export function PeerReviewPage() {
   const { showToast } = useToast();

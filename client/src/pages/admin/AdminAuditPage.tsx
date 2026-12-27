@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollText, Search } from 'lucide-react';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { AUDIT_EVENTS, type AuditEvent } from '../../data/adminData';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { AUDIT_EVENTS, type AuditEvent } from '../../data/adminData.ts';
 
 export function AdminAuditPage() {
   const [tab, setTab] = useState<'all' | AuditEvent['category']>('all');

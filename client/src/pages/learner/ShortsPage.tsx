@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Flame, Heart, MessageCircle, Play, Plus, Share2, Video } from 'lucide-react';
-import { Drawer } from '../../components/ui/Drawer';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_SHORTS, type ShortItem } from '../../data/learnerData';
+import { Drawer } from '../../components/ui/Drawer.tsx';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_SHORTS, type ShortItem } from '../../data/learnerData.ts';
 
 function extractYoutubeId(url: string): string | undefined {
   const m = url.match(/(?:shorts\/|youtu\.be\/|v=)([A-Za-z0-9_-]{11})/);

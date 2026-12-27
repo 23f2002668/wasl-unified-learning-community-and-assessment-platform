@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GripVertical } from 'lucide-react';
-import { PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_CANDIDATES, type CandidateItem, type PipelineStage } from '../../data/hrData';
+import { PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_CANDIDATES, type CandidateItem, type PipelineStage } from '../../data/hrData.ts';
 
 const STAGES: PipelineStage[] = ['New', 'Screening', 'Interview', 'Offer', 'Hired'];
 

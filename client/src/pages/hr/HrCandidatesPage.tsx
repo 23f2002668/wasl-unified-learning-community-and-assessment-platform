@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MessageSquare, Search, Star } from 'lucide-react';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { INITIAL_CANDIDATES, type CandidateItem } from '../../data/hrData';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { INITIAL_CANDIDATES, type CandidateItem } from '../../data/hrData.ts';
 
 export function HrCandidatesPage() {
   const [params] = useSearchParams();

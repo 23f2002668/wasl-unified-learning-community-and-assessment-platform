@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bookmark, Search, Star, ThumbsUp } from 'lucide-react';
-import { Drawer } from '../../components/ui/Drawer';
-import { EmptyState, FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { EXPLORE_CATALOG, type CatalogItem } from '../../data/coursesData';
+import { Drawer } from '../../components/ui/Drawer.tsx';
+import { EmptyState, FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { EXPLORE_CATALOG, type CatalogItem } from '../../data/coursesData.ts';
 
 export function ExplorePage() {
   const [params] = useSearchParams();

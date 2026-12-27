@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Circle, Sparkles, Target } from 'lucide-react';
-import { HorizontalBars, RadarChartSvg } from '../../components/ui/Charts';
-import { PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared';
+import { HorizontalBars, RadarChartSvg } from '../../components/ui/Charts.tsx';
+import { PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/ui/Shared.tsx';
 
 export function CareerMapPage() {
   const milestones = [

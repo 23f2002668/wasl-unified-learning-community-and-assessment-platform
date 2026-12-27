@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, Compass, Sparkles, Target, TrendingUp } from 'lucide-react';
-import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared';
-import { useToast } from '../../context/ToastContext';
-import { RECOMMENDATIONS } from '../../data/coursesData';
+import { FilterTabs, PageHeader, StatusBadge } from '../../components/ui/Shared.tsx';
+import { useToast } from '../../context/ToastContext.tsx';
+import { RECOMMENDATIONS } from '../../data/coursesData.ts';
 
 export function RecommendationsPage() {
   const { showToast } = useToast();

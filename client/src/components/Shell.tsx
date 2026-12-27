@@ -16,6 +16,7 @@ import {
   Gauge,
   GraduationCap,
   Handshake,
+  Home,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -37,8 +38,10 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
-import { BrandMark } from './ui/Shared';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useTheme } from '../context/ThemeContext.tsx';
+import { SiteFooter } from './SiteFooter.tsx';
+import { BrandMark } from './ui/Shared.tsx';
 
 export type Portal = 'learner' | 'hr' | 'admin';
 
@@ -60,7 +63,6 @@ const LEARNER_NAV: NavGroup[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', to: '/dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-      { label: 'Community', to: '/community', icon: <MessageSquare className="w-4 h-4" />, dot: true },
     ],
   },
   {
@@ -212,6 +214,7 @@ const NOTIFICATIONS: Record<Portal, { title: string; time: string; unread?: bool
 
 export function Shell({ portal, children }: { portal: Portal; children: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -221,7 +224,17 @@ export function Shell({ portal, children }: { portal: Portal; children: ReactNod
   const searchRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const meta = PORTAL_META[portal];
+  const baseMeta = PORTAL_META[portal];
+  const meta =
+    user && user.role === portal
+      ? {
+          ...baseMeta,
+          name: user.name,
+          initials: user.initials,
+          email: user.email,
+          role: user.organization || baseMeta.role,
+        }
+      : baseMeta;
   const notifications = NOTIFICATIONS[portal];
 
   useEffect(() => {
@@ -623,19 +636,30 @@ export function Shell({ portal, children }: { portal: Portal; children: ReactNod
                   <div className="border-t p-1.5" style={{ borderColor: 'var(--line)' }}>
                     <button
                       type="button"
+                      onClick={() => navigate('/')}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium hover:bg-[var(--surface-2)]"
+                      style={{ color: 'var(--ink-2)' }}
+                    >
+                      <Home className="h-3.5 w-3.5" /> Home Page
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => navigate(portal === 'admin' ? '/admin/settings' : '/profile')}
                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium hover:bg-[var(--surface-2)]"
                       style={{ color: 'var(--ink-2)' }}
                     >
-                      <User className="h-3.5 w-3.5" /> Profile & Settings
+                      <User className="h-3.5 w-3.5" /> Profile &amp; Settings
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate('/dashboard')}
+                      onClick={() => {
+                        logout();
+                        navigate('/login');
+                      }}
                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium hover:bg-[var(--danger-soft)]"
                       style={{ color: 'var(--danger)' }}
                     >
-                      <LogOut className="h-3.5 w-3.5" /> Reset to Dashboard
+                      <LogOut className="h-3.5 w-3.5" /> {user ? 'Sign Out' : 'Go to Login'}
                     </button>
                   </div>
                 </div>
@@ -648,6 +672,7 @@ export function Shell({ portal, children }: { portal: Portal; children: ReactNod
         <main className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
           {children}
         </main>
+        <SiteFooter compact />
       </div>
     </div>
   );
