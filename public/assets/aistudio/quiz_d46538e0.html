@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WASL — Quiz Feed · Post, answer, earn points</title>
+
+<script>
+(function(){
+  var t = 'light';
+  try{
+    var saved = localStorage.getItem('wasl-theme');
+    if(saved === 'dark' || saved === 'light') t = saved;
+  }catch(e){}
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ═══════════════ TOKENS — LIGHT ═══════════════ */
+  :root{
+    color-scheme: light;
+    --paper:#F4F2EC;
+    --surface:#FFFFFF;
+    --surface-2:#FAF9F5;
+    --surface-3:#F3F1EA;
+    --ink:#141821;
+    --ink-2:#2C323C;
+    --muted:#666D78;
+    --faint:#9CA2AC;
+    --line:#E6E3D9;
+    --line-strong:#D6D2C6;
+    --brand:#1D3E8F;
+    --brand-2:#2A52B0;
+    --brand-deep:#152C68;
+    --brand-soft:#E9EEFB;
+    --signal:#C6782B;
+    --signal-soft:#F7EBDC;
+    --success:#1D7A4C;
+    --success-soft:#E4F3EA;
+    --danger:#B3261E;
+    --danger-soft:#FBE9E7;
+    --brand-wash:rgba(29,62,143,.10);
+    --glass:rgba(255,255,255,.72);
+    --bar-track:#EDEAE1;
+    --grad-bar:linear-gradient(90deg,#1D3E8F 0%,#6C8BF5 100%);
+    --grad-signal:linear-gradient(90deg,#C6782B 0%,#E9B478 100%);
+    --toast-bg:#141821;
+    --toast-fg:#FFFFFF;
+    --shadow-sm:0 1px 2px rgba(20,24,33,.06);
+    --shadow-card:0 1px 2px rgba(20,24,33,.04), 0 18px 44px -26px rgba(20,24,33,.20);
+    --shadow-pop:0 18px 40px -16px rgba(20,24,33,.45);
+    --font-ui:'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display:'Instrument Serif', ui-serif, Georgia, "Times New Roman", serif;
+    --sidebar-w:256px;
+  }
+
+  [data-theme="dark"]{
+    color-scheme: dark;
+    --paper:#0C0F15;
+    --surface:#141922;
+    --surface-2:#191F29;
+    --surface-3:#1E2532;
+    --ink:#EBEEF4;
+    --ink-2:#C2C8D3;
+    --muted:#8A92A0;
+    --faint:#5C6474;
+    --line:#232A36;
+    --line-strong:#333C4B;
+    --brand:#8BA5FF;
+    --brand-2:#A6B9FF;
+    --brand-deep:#BDCBFF;
+    --brand-soft:rgba(139,165,255,.13);
+    --signal:#E2A75F;
+    --signal-soft:rgba(226,167,95,.13);
+    --success:#58C68D;
+    --success-soft:rgba(88,198,141,.13);
+    --danger:#FF7B72;
+    --danger-soft:rgba(255,123,114,.12);
+    --brand-wash:rgba(139,165,255,.13);
+    --glass:rgba(20,25,34,.70);
+    --bar-track:#232A36;
+    --grad-bar:linear-gradient(90deg,#4664E0 0%,#A9BCFF 100%);
+    --grad-signal:linear-gradient(90deg,#B07A38 0%,#E2A75F 100%);
+    --toast-bg:#EBEEF4;
+    --toast-fg:#0C0F15;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.45);
+    --shadow-card:0 1px 2px rgba(0,0,0,.40), 0 22px 54px -26px rgba(0,0,0,.75);
+    --shadow-pop:0 18px 40px -16px rgba(0,0,0,.85);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--font-ui);
+    font-size:14.5px;line-height:1.5;
+    color:var(--ink);
+    background:var(--paper);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  button{font-family:inherit}
+  a{color:inherit;text-decoration:none}
+  svg{display:block}
+  [hidden]{display:none !important}
+  ::selection{background:var(--brand-soft);color:var(--brand-deep)}
+
+  body,.sidebar,.topbar,.qcard,.nav-item,.icon-btn,.dropdown,.toast,
+  .option,.leader-row,.rail-card,.composer,.field input,.field select,.field textarea{
+    transition-property:background-color,border-color,color,box-shadow;
+    transition-duration:.26s;
+    transition-timing-function:ease;
+  }
+
+  .shell{
+    display:grid;
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+    min-height:100svh;
+  }
+
+  /* ═══════════════ SIDEBAR ═══════════════ */
+  .sidebar{
+    position:sticky;top:0;height:100svh;
+    display:flex;flex-direction:column;
+    background:var(--surface);
+    border-right:1px solid var(--line);
+    padding:20px 14px 16px;
+    z-index:40;
+  }
+  .side-head{display:flex;align-items:center;gap:11px;padding:4px 8px 22px}
+  .mark{width:30px;height:30px;color:var(--brand);flex:none}
+  .logo-text{display:flex;flex-direction:column;line-height:1.15}
+  .logo-text b{font-size:14.5px;font-weight:700;letter-spacing:.2em}
+  .logo-text small{font-size:9.2px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:3px}
+
+  .side-scroll{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+  .side-scroll::-webkit-scrollbar{width:6px}
+  .side-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
+
+  .nav-group{margin-bottom:22px}
+  .nav-label{
+    display:block;padding:0 10px;margin-bottom:7px;
+    font-size:9.8px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+    color:var(--faint);
+  }
+  .nav-item{
+    display:flex;align-items:center;gap:10px;
+    padding:8px 10px;border-radius:9px;
+    font-size:13.4px;font-weight:500;color:var(--ink-2);
+    margin-bottom:2px;
+    transition:background .16s, color .16s;
+  }
+  .nav-item svg{width:16px;height:16px;flex:none;opacity:.72}
+  .nav-item:hover{background:var(--surface-2);color:var(--ink)}
+  .nav-item.is-active{background:var(--brand-soft);color:var(--brand-deep);font-weight:600}
+  .nav-item.is-active svg{opacity:1;color:var(--brand)}
+  .nav-item .nav-count{
+    margin-left:auto;font-size:10.6px;font-weight:700;
+    padding:1px 7px;border-radius:999px;
+    background:var(--surface-2);color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .nav-item.is-active .nav-count{background:var(--surface);color:var(--brand)}
+
+  .side-foot{
+    border-top:1px solid var(--line);
+    padding:14px 10px 2px;margin-top:8px;
+    display:flex;align-items:center;gap:9px;
+  }
+  .side-foot .model-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--success);flex:none;
+    box-shadow:0 0 0 3px var(--success-soft);
+  }
+  .side-foot span{font-size:11.5px;color:var(--muted);font-weight:500}
+  .side-foot b{color:var(--ink);font-weight:600}
+
+  /* ═══════════════ MAIN ═══════════════ */
+  .main{min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    position:sticky;top:0;z-index:35;
+    display:flex;align-items:center;gap:14px;
+    padding:12px 26px;
+    background:var(--glass);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .burger{
+    display:none;width:38px;height:38px;flex:none;
+    border-radius:10px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink-2);
+    cursor:pointer;place-items:center;
+  }
+  .burger svg{width:17px;height:17px}
+
+  .search{position:relative;flex:1;max-width:440px}
+  .search svg{
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    width:15px;height:15px;color:var(--faint);pointer-events:none;
+  }
+  .search input{
+    width:100%;height:38px;
+    padding:0 56px 0 36px;
+    border-radius:10px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);
+    font-family:inherit;font-size:13.4px;
+  }
+  .search input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .search kbd{
+    position:absolute;right:9px;top:50%;transform:translateY(-50%);
+    font-family:inherit;font-size:10.5px;font-weight:600;
+    color:var(--muted);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:5px;
+    padding:2px 6px;pointer-events:none;
+  }
+
+  .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .icon-btn{
+    position:relative;width:38px;height:38px;
+    display:grid;place-items:center;
+    border-radius:10px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink-2);
+    cursor:pointer;
+  }
+  .icon-btn:hover{color:var(--brand);border-color:var(--brand)}
+  .icon-btn svg{width:16.5px;height:16.5px}
+  .icon-btn .badge-dot{
+    position:absolute;top:8px;right:9px;
+    width:7px;height:7px;border-radius:50%;
+    background:var(--signal);
+    box-shadow:0 0 0 2px var(--surface);
+  }
+  .theme-toggle .icon-sun{display:none}
+  [data-theme="dark"] .theme-toggle .icon-sun{display:block}
+  [data-theme="dark"] .theme-toggle .icon-moon{display:none}
+
+  .avatar-btn{
+    display:flex;align-items:center;gap:9px;
+    padding:3px 11px 3px 3px;height:38px;
+    border-radius:999px;border:1px solid var(--line-strong);
+    background:var(--surface);cursor:pointer;
+  }
+  .avatar-btn:hover{border-color:var(--brand)}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;flex:none;
+    background:var(--brand-soft);color:var(--brand-deep);
+    display:grid;place-items:center;
+    font-size:11.5px;font-weight:700;letter-spacing:.02em;
+  }
+  .avatar-btn .who{display:flex;flex-direction:column;line-height:1.2;text-align:left}
+  .avatar-btn .who b{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .avatar-btn .who small{font-size:10.5px;color:var(--muted)}
+  .avatar-btn .caret{width:12px;height:12px;color:var(--faint)}
+
+  .dd-wrap{position:relative}
+  .dropdown{
+    position:absolute;right:0;top:calc(100% + 8px);
+    width:308px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow-pop);
+    padding:6px;
+    opacity:0;transform:translateY(-6px) scale(.985);
+    pointer-events:none;
+    transition:opacity .18s, transform .18s;
+    z-index:60;
+  }
+  .dropdown.is-open{opacity:1;transform:none;pointer-events:auto}
+  .dd-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 10px 7px;
+    font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);
+  }
+  .dd-head a{font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--brand)}
+  .dd-item{
+    display:flex;gap:10px;align-items:flex-start;
+    padding:9px 10px;border-radius:9px;cursor:pointer;
+  }
+  .dd-item:hover{background:var(--surface-2)}
+  .dd-ico{
+    width:28px;height:28px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+    background:var(--brand-soft);color:var(--brand);
+  }
+  .dd-ico svg{width:14px;height:14px}
+  .dd-ico.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .dd-ico.is-success{background:var(--success-soft);color:var(--success)}
+  .dd-txt{min-width:0}
+  .dd-txt p{margin:0;font-size:12.8px;line-height:1.45;color:var(--ink-2)}
+  .dd-txt p b{color:var(--ink);font-weight:600}
+  .dd-txt time{display:block;margin-top:2px;font-size:11px;color:var(--faint)}
+  .dd-sep{height:1px;background:var(--line);margin:5px 8px}
+  .dd-link{
+    display:block;width:100%;text-align:center;
+    padding:9px;border-radius:9px;border:0;background:transparent;
+    font-size:12.5px;font-weight:600;color:var(--brand);cursor:pointer;
+  }
+  .dd-link:hover{background:var(--brand-soft)}
+  .dd-profile{width:250px}
+  .dd-profile .me{display:flex;gap:10px;align-items:center;padding:10px}
+  .dd-profile .me .avatar{width:38px;height:38px;font-size:13px}
+  .dd-profile .me b{display:block;font-size:13px}
+  .dd-profile .me small{display:block;font-size:11.5px;color:var(--muted)}
+  .dd-menu{display:grid;gap:1px;padding:2px}
+  .dd-menu button{
+    display:flex;align-items:center;gap:9px;
+    padding:8px 9px;border-radius:8px;border:0;background:transparent;
+    font-family:inherit;font-size:12.9px;font-weight:500;color:var(--ink-2);
+    cursor:pointer;text-align:left;
+  }
+  .dd-menu button:hover{background:var(--surface-2);color:var(--ink)}
+  .dd-menu button svg{width:14px;height:14px;opacity:.7}
+  .dd-menu button.is-danger{color:var(--danger)}
+
+  /* ═══════════════ CONTENT ═══════════════ */
+  .content{
+    flex:1;
+    padding:20px 26px 60px;
+    max-width:1480px;width:100%;
+    margin:0 auto;
+  }
+
+  /* feed layout: 3 columns */
+  .feed-layout{
+    display:grid;
+    grid-template-columns:230px minmax(0,1fr) 300px;
+    gap:18px;align-items:start;
+  }
+
+  /* ═══════════════ LEFT RAIL ═══════════════ */
+  .feed-left{display:grid;gap:14px;position:sticky;top:78px}
+
+  .rail-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:var(--shadow-sm);
+    overflow:hidden;
+  }
+  .rail-profile{padding:0}
+  .rail-cover{
+    height:56px;
+    background:linear-gradient(135deg,var(--brand) 0%,#6C8BF5 100%);
+    position:relative;
+  }
+  .rail-cover svg{position:absolute;inset:0;width:100%;height:100%;opacity:.24}
+  .rail-profile-body{padding:0 14px 14px;text-align:center;margin-top:-24px}
+  .rail-avatar{
+    width:56px;height:56px;border-radius:50%;
+    margin:0 auto 8px;
+    background:var(--surface);
+    border:3px solid var(--surface);
+    display:grid;place-items:center;
+    font-size:17px;font-weight:700;
+    color:var(--brand-deep);
+    background:var(--brand-soft);
+    box-shadow:var(--shadow-sm);
+  }
+  .rail-profile-body h3{
+    font-family:var(--font-display);font-weight:400;
+    font-size:16px;line-height:1.2;margin:0 0 2px;
+  }
+  .rail-profile-body p{margin:0 0 11px;font-size:11.4px;color:var(--muted)}
+  .rail-stats{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:8px;padding:10px 0 0;margin-top:10px;
+    border-top:1px solid var(--line);
+  }
+  .rail-stats div{text-align:center}
+  .rail-stats b{display:block;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .rail-stats span{display:block;font-size:9.4px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-top:1px}
+
+  .rail-pad{padding:14px 15px}
+  .rail-title{
+    font-size:10.4px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 10px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .rail-title a{font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--brand)}
+
+  .rail-list{display:grid;gap:2px}
+  .rail-link{
+    display:flex;align-items:center;gap:9px;
+    padding:7px 9px;border-radius:8px;
+    font-size:12.8px;font-weight:500;color:var(--ink-2);
+    cursor:pointer;
+  }
+  .rail-link:hover{background:var(--surface-2);color:var(--ink)}
+  .rail-link svg{width:15px;height:15px;opacity:.7;flex:none}
+  .rail-link .n{
+    margin-left:auto;font-size:10.5px;font-weight:700;
+    padding:1px 6px;border-radius:999px;
+    background:var(--signal-soft);color:var(--signal);
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ═══════════════ CENTER FEED ═══════════════ */
+  .feed-center{min-width:0;display:grid;gap:14px}
+
+  /* composer */
+  .composer{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow-sm);
+    padding:14px 15px;
+  }
+  .composer-top{display:flex;gap:11px;align-items:center;margin-bottom:11px}
+  .composer-top .avatar{width:38px;height:38px;font-size:12.5px}
+  .composer-input{
+    flex:1;min-width:0;
+    height:40px;padding:0 15px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--surface-2);
+    color:var(--muted);
+    font-family:inherit;font-size:13.4px;font-weight:500;
+    text-align:left;cursor:pointer;
+    display:flex;align-items:center;
+  }
+  .composer-input:hover{background:var(--surface-3);border-color:var(--line-strong);color:var(--ink-2)}
+  .composer-actions{
+    display:flex;gap:6px;
+    padding-top:11px;border-top:1px solid var(--line);
+  }
+  .composer-tool{
+    flex:1;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    height:34px;padding:0 10px;border-radius:8px;
+    border:0;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:12.2px;font-weight:600;color:var(--muted);
+  }
+  .composer-tool svg{width:15px;height:15px}
+  .composer-tool:hover{background:var(--surface-2);color:var(--brand)}
+  .composer-tool.is-signal:hover{color:var(--signal)}
+  .composer-tool.is-success:hover{color:var(--success)}
+
+  /* filter bar */
+  .filter-bar{
+    display:flex;gap:6px;overflow-x:auto;
+    padding:0 0 2px;scrollbar-width:none;
+  }
+  .filter-bar::-webkit-scrollbar{display:none}
+  .fb-chip{
+    flex:none;
+    display:inline-flex;align-items:center;gap:6px;
+    height:32px;padding:0 13px;border-radius:999px;
+    border:1px solid var(--line-strong);background:var(--surface);
+    font-size:12.4px;font-weight:600;color:var(--ink-2);
+    cursor:pointer;white-space:nowrap;
+  }
+  .fb-chip:hover{border-color:var(--ink-2);color:var(--ink)}
+  .fb-chip.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  [data-theme="dark"] .fb-chip.is-active{color:#0C0F15}
+
+  /* question card */
+  .qcard{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow-sm);
+    overflow:hidden;
+    animation:cardIn .42s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  .qcard:hover{border-color:var(--line-strong);box-shadow:var(--shadow-card)}
+  .qcard.is-hidden{display:none}
+
+  .qcard-head{
+    display:flex;gap:11px;align-items:flex-start;
+    padding:14px 16px 0;
+  }
+  .qcard-avatar{
+    width:42px;height:42px;border-radius:50%;flex:none;
+    display:grid;place-items:center;
+    background:var(--brand-soft);color:var(--brand-deep);
+    font-size:14px;font-weight:700;
+  }
+  .qcard-avatar.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .qcard-avatar.is-success{background:var(--success-soft);color:var(--success)}
+  .qcard-who{min-width:0;flex:1}
+  .qcard-who-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:1px}
+  .qcard-who-top b{font-size:13.4px;font-weight:600;color:var(--ink)}
+  .qcard-who-top .role{
+    font-size:9.8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:1px 6px;border-radius:5px;
+    background:var(--brand-soft);color:var(--brand-deep);
+  }
+  .qcard-meta{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--faint);font-weight:500}
+  .qcard-meta svg{width:10px;height:10px}
+  .qcard-more{
+    width:28px;height:28px;border-radius:8px;flex:none;
+    border:0;background:transparent;color:var(--faint);
+    display:grid;place-items:center;cursor:pointer;
+  }
+  .qcard-more:hover{background:var(--surface-2);color:var(--ink)}
+  .qcard-more svg{width:15px;height:15px}
+
+  .qcard-body{padding:12px 16px 14px}
+
+  .qcard-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .qtag{
+    display:inline-flex;align-items:center;gap:5px;
+    height:24px;padding:0 9px;border-radius:6px;
+    background:var(--brand-soft);color:var(--brand-deep);
+    font-size:10.2px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  }
+  .qtag.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .qtag.is-success{background:var(--success-soft);color:var(--success)}
+  .qtag svg{width:10px;height:10px}
+
+  .qcard-text{
+    font-family:var(--font-display);font-weight:400;
+    font-size:20px;line-height:1.32;letter-spacing:-.006em;
+    margin:0 0 16px;color:var(--ink);
+  }
+
+  .qcard-options{display:grid;gap:8px}
+  .option{
+    display:flex;gap:11px;align-items:flex-start;
+    padding:12px 14px;border-radius:11px;
+    border:1px solid var(--line);
+    background:var(--surface-2);
+    cursor:pointer;text-align:left;width:100%;font-family:inherit;
+    transition:border-color .16s, background .16s, transform .12s;
+  }
+  .option:hover:not(.is-locked){border-color:var(--line-strong);background:var(--surface);transform:translateY(-1px)}
+  .option.is-locked{cursor:default}
+  .option-key{
+    width:26px;height:26px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+    background:var(--surface);border:1px solid var(--line);
+    font-size:11.8px;font-weight:700;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .option-text{
+    flex:1;min-width:0;
+    font-size:13.4px;line-height:1.45;color:var(--ink-2);
+    padding-top:2px;
+  }
+  .option-mark{
+    width:22px;height:22px;border-radius:50%;flex:none;
+    display:grid;place-items:center;
+    margin-top:2px;opacity:0;
+  }
+  .option-mark svg{width:12px;height:12px}
+
+  .option.is-correct{border-color:var(--success);background:var(--success-soft)}
+  .option.is-correct .option-key{background:var(--success);color:#fff;border-color:var(--success)}
+  .option.is-correct .option-text{color:var(--success);font-weight:600}
+  .option.is-correct .option-mark{opacity:1;color:var(--success)}
+  .option.is-wrong{border-color:var(--danger);background:var(--danger-soft)}
+  .option.is-wrong .option-key{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .option.is-wrong .option-text{color:var(--danger);font-weight:600}
+  .option.is-wrong .option-mark{opacity:1;color:var(--danger)}
+  .option.is-dim{opacity:.55}
+
+  /* result banner */
+  .qresult{
+    display:flex;gap:11px;align-items:flex-start;
+    padding:12px 14px;border-radius:11px;
+    margin-top:12px;
+    animation:fadeIn .3s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .qresult.is-correct{background:var(--success-soft)}
+  .qresult.is-wrong{background:var(--danger-soft)}
+  .qresult-ico{
+    width:32px;height:32px;border-radius:9px;flex:none;
+    display:grid;place-items:center;color:#fff;
+  }
+  .qresult.is-correct .qresult-ico{background:var(--success)}
+  .qresult.is-wrong .qresult-ico{background:var(--danger)}
+  .qresult-ico svg{width:16px;height:16px}
+  .qresult-txt{min-width:0;flex:1}
+  .qresult-txt b{display:block;font-size:13px;font-weight:700;margin-bottom:2px}
+  .qresult.is-correct .qresult-txt b{color:var(--success)}
+  .qresult.is-wrong .qresult-txt b{color:var(--danger)}
+  .qresult-txt p{margin:0;font-size:12.4px;line-height:1.5;color:var(--ink-2)}
+
+  /* footer */
+  .qcard-foot{
+    display:flex;align-items:center;gap:4px;
+    padding:10px 16px 12px;
+    border-top:1px solid var(--line);
+  }
+  .qact{
+    display:inline-flex;align-items:center;gap:6px;
+    height:32px;padding:0 10px;border-radius:8px;
+    border:0;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);
+    transition:background .15s, color .15s, transform .12s;
+  }
+  .qact svg{width:15px;height:15px}
+  .qact:hover{background:var(--surface-2);color:var(--ink)}
+  .qact:active{transform:scale(.96)}
+  .qact.is-like:hover{color:var(--success)}
+  .qact.is-like.is-on{color:var(--success)}
+  .qact.is-like.is-on svg{fill:currentColor}
+  .qact.is-comment:hover{color:var(--brand)}
+  .qact.is-share:hover{color:var(--signal)}
+  .qact .n{font-variant-numeric:tabular-nums}
+  .qact.is-points{margin-left:auto;color:var(--signal);cursor:default;pointer-events:none}
+  .qact.is-points:hover{background:transparent}
+
+  /* comment preview */
+  .qcomments{padding:0 16px 12px;display:grid;gap:8px}
+  .qcomment{display:flex;gap:9px;align-items:flex-start}
+  .qcomment .avatar{width:28px;height:28px;font-size:10px;flex:none}
+  .qcomment-bubble{
+    flex:1;min-width:0;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:11px;
+    padding:8px 11px;
+  }
+  .qcomment-bubble b{display:block;font-size:11.6px;font-weight:600;color:var(--ink);margin-bottom:1px}
+  .qcomment-bubble p{margin:0;font-size:12.2px;line-height:1.45;color:var(--ink-2)}
+
+  /* load more */
+  .load-more{
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;border-radius:14px;
+    background:var(--surface);border:1px dashed var(--line-strong);
+    font-size:12.8px;font-weight:600;color:var(--muted);
+    cursor:pointer;
+  }
+  .load-more:hover{background:var(--surface-2);color:var(--ink)}
+
+  /* ═══════════════ RIGHT RAIL ═══════════════ */
+  .feed-right{display:grid;gap:14px;position:sticky;top:78px}
+
+  .mini-lb{display:grid;gap:2px}
+  .mini-lb-row{
+    display:flex;align-items:center;gap:9px;
+    padding:8px 9px;border-radius:9px;
+  }
+  .mini-lb-row.is-you{background:var(--brand-soft)}
+  .mini-lb-rank{
+    width:22px;height:22px;border-radius:7px;flex:none;
+    display:grid;place-items:center;
+    background:var(--surface-2);border:1px solid var(--line);
+    font-size:10.5px;font-weight:700;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .mini-lb-row.is-you .mini-lb-rank{background:var(--brand);color:#fff;border-color:var(--brand)}
+  [data-theme="dark"] .mini-lb-row.is-you .mini-lb-rank{color:#0C0F15}
+  .mini-lb-row.top1 .mini-lb-rank{background:var(--signal);color:#fff;border-color:var(--signal)}
+  .mini-lb-avatar{
+    width:28px;height:28px;border-radius:50%;flex:none;
+    display:grid;place-items:center;
+    background:var(--brand-soft);color:var(--brand-deep);
+    font-size:10.5px;font-weight:700;
+  }
+  .mini-lb-row.is-you .mini-lb-avatar{background:var(--surface);color:var(--brand-deep)}
+  .mini-lb-info{min-width:0;flex:1}
+  .mini-lb-info b{
+    display:block;font-size:12.2px;font-weight:600;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .mini-lb-info small{display:block;font-size:10.2px;color:var(--muted)}
+  .mini-lb-pts{
+    flex:none;font-size:11.8px;font-weight:700;color:var(--brand-deep);
+    font-variant-numeric:tabular-nums;
+  }
+  .mini-lb-row.is-you .mini-lb-pts{color:var(--brand)}
+
+  .points-rule{
+    display:flex;gap:9px;align-items:flex-start;
+    padding:9px 0;border-bottom:1px solid var(--line);
+  }
+  .points-rule:last-child{border-bottom:0;padding-bottom:0}
+  .points-rule:first-child{padding-top:0}
+  .pr-ico{
+    width:28px;height:28px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+    background:var(--brand-soft);color:var(--brand);
+  }
+  .pr-ico.is-signal{background:var(--signal-soft);color:var(--signal)}
+  .pr-ico.is-success{background:var(--success-soft);color:var(--success)}
+  .pr-ico svg{width:13px;height:13px}
+  .pr-txt{min-width:0;flex:1}
+  .pr-txt b{display:block;font-size:12.4px;font-weight:700;color:var(--ink);margin-bottom:1px}
+  .pr-txt small{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+
+  .trend-tags{display:flex;flex-wrap:wrap;gap:6px}
+  .trend-tag{
+    display:inline-flex;align-items:center;gap:5px;
+    height:26px;padding:0 10px;border-radius:999px;
+    background:var(--surface-2);border:1px solid var(--line);
+    font-size:11.4px;font-weight:600;color:var(--ink-2);
+    cursor:pointer;
+  }
+  .trend-tag:hover{border-color:var(--brand);color:var(--brand)}
+  .trend-tag.is-signal:hover{border-color:var(--signal);color:var(--signal)}
+
+  /* ═══════════════ COMPOSER MODAL ═══════════════ */
+  .modal-scrim{
+    position:fixed;inset:0;z-index:80;
+    background:rgba(12,15,21,.5);
+    display:grid;place-items:center;padding:20px;
+    opacity:0;pointer-events:none;transition:opacity .24s;
+    overflow-y:auto;
+  }
+  .modal-scrim.is-on{opacity:1;pointer-events:auto}
+  .modal{
+    width:min(560px,100%);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:var(--shadow-pop);
+    transform:translateY(10px) scale(.98);
+    transition:transform .24s;
+    max-height:92vh;display:flex;flex-direction:column;
+  }
+  .modal-scrim.is-on .modal{transform:none}
+  .modal-head{
+    display:flex;align-items:center;gap:11px;
+    padding:16px 18px;border-bottom:1px solid var(--line);
+    flex:none;
+  }
+  .modal-head .avatar{width:38px;height:38px;font-size:12.5px}
+  .modal-head b{display:block;font-size:13.4px;font-weight:600;color:var(--ink)}
+  .modal-head small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+  .modal-close{
+    margin-left:auto;width:32px;height:32px;border-radius:9px;
+    border:1px solid var(--line-strong);background:var(--surface);
+    color:var(--muted);display:grid;place-items:center;cursor:pointer;
+  }
+  .modal-close:hover{color:var(--ink);border-color:var(--ink-2)}
+
+  .modal-body{
+    padding:16px 18px 18px;
+    overflow-y:auto;flex:1;
+  }
+  .modal-body::-webkit-scrollbar{width:6px}
+  .modal-body::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
+
+  .form-grid{display:grid;gap:13px}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .field{display:grid;gap:5px}
+  .field label{
+    font-size:11.4px;font-weight:600;color:var(--ink-2);
+    display:flex;align-items:center;gap:5px;
+  }
+  .field label .req{color:var(--danger);font-weight:700}
+  .field input,.field select,.field textarea{
+    width:100%;
+    height:40px;padding:0 13px;
+    border-radius:10px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);
+    font-family:inherit;font-size:13.4px;outline:none;
+  }
+  .field textarea{
+    height:auto;min-height:84px;padding:11px 13px;
+    resize:vertical;line-height:1.55;
+  }
+  .field input::placeholder,.field textarea::placeholder{color:var(--faint)}
+  .field input:focus,.field select:focus,.field textarea:focus{
+    border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);
+  }
+  .field select{
+    appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666D78' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 13px center;
+    padding-right:36px;
+  }
+
+  .opt-grid{display:grid;gap:8px}
+  .opt-row{display:flex;gap:9px;align-items:center}
+  .opt-row .opt-letter{
+    width:32px;height:32px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+    background:var(--surface-2);border:1px solid var(--line);
+    font-size:11.5px;font-weight:700;color:var(--muted);
+  }
+  .opt-row .opt-input{
+    flex:1;min-width:0;
+    height:38px;padding:0 12px;
+    border-radius:9px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);
+    font-family:inherit;font-size:13px;outline:none;
+  }
+  .opt-row .opt-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .opt-row .opt-input::placeholder{color:var(--faint)}
+  .opt-row .opt-radio{
+    width:34px;height:34px;border-radius:9px;flex:none;
+    border:1.5px solid var(--line-strong);background:var(--surface);
+    display:grid;place-items:center;cursor:pointer;color:var(--faint);
+  }
+  .opt-row .opt-radio:hover{border-color:var(--success);color:var(--success)}
+  .opt-row .opt-radio.is-correct{background:var(--success);border-color:var(--success);color:#fff}
+  .opt-row .opt-radio svg{width:14px;height:14px}
+
+  .modal-foot{
+    display:flex;align-items:center;gap:9px;
+    padding:14px 18px;border-top:1px solid var(--line);flex:none;
+    background:var(--surface);
+  }
+  .modal-foot .hint{
+    font-size:11.2px;color:var(--muted);line-height:1.45;
+  }
+  .modal-foot .hint b{color:var(--ink);font-weight:600}
+  .modal-foot .actions{margin-left:auto;display:flex;gap:8px}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;
+    height:38px;padding:0 16px;
+    border-radius:10px;border:0;cursor:pointer;
+    font-family:inherit;font-size:13.2px;font-weight:600;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn svg{width:14px;height:14px}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 10px 22px -14px rgba(29,62,143,.85)}
+  .btn-primary:hover{background:var(--brand-2)}
+  [data-theme="dark"] .btn-primary{color:#0C0F15}
+  .btn-ghost{background:var(--surface);color:var(--ink-2);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{color:var(--ink);border-color:var(--ink-2)}
+
+  /* ═══════════════ TOAST ═══════════════ */
+  .toast{
+    position:fixed;left:50%;bottom:26px;z-index:90;
+    transform:translate(-50%,16px);
+    background:var(--toast-bg);color:var(--toast-fg);
+    padding:11px 19px;border-radius:11px;
+    font-size:13px;font-weight:500;
+    box-shadow:var(--shadow-pop);
+    opacity:0;pointer-events:none;
+    transition:opacity .3s, transform .3s;
+  }
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+  /* ═══════════════ RESPONSIVE ═══════════════ */
+  @media (max-width:1180px){
+    .feed-layout{grid-template-columns:minmax(0,1fr) 280px}
+    .feed-left{display:none}
+  }
+  @media (max-width:1024px){
+    :root{--sidebar-w:0px}
+    .shell{grid-template-columns:1fr}
+    .sidebar{
+      position:fixed;left:0;top:0;width:272px;
+      transform:translateX(-100%);
+      transition:transform .3s cubic-bezier(.4,0,.2,1);
+      box-shadow:var(--shadow-pop);
+    }
+    .sidebar.is-open{transform:none}
+    .burger{display:grid}
+    .scrim{
+      position:fixed;inset:0;z-index:39;
+      background:rgba(12,15,21,.42);
+      opacity:0;pointer-events:none;transition:opacity .3s;
+    }
+    .scrim.is-on{opacity:1;pointer-events:auto}
+    .content{padding:18px 18px 40px}
+    .topbar{padding:10px 18px}
+  }
+  @media (max-width:900px){
+    .feed-layout{grid-template-columns:1fr}
+    .feed-right{display:none}
+  }
+  @media (max-width:640px){
+    .avatar-btn .who,.avatar-btn .caret{display:none}
+    .avatar-btn{padding:3px}
+    .search kbd{display:none}
+    .search input{padding-right:14px}
+    .qcard-text{font-size:18px}
+    .composer-tool span{display:none}
+    .composer-tool{padding:0 8px}
+    .form-row{grid-template-columns:1fr}
+    .dropdown{width:min(308px,calc(100vw - 32px))}
+    .dd-profile{width:min(250px,calc(100vw - 32px))}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+
+<div class="shell">
+
+  <!-- ═══════════════ SIDEBAR ═══════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <ellipse cx="20" cy="20" rx="17" ry="8.5" transform="rotate(-30 20 20)" stroke="currentColor" stroke-width="1.5" opacity=".42"/>
+        <ellipse cx="20" cy="20" rx="17" ry="8.5" transform="rotate(30 20 20)" stroke="currentColor" stroke-width="1.5" opacity=".42"/>
+        <circle cx="20" cy="20" r="5.4" fill="currentColor"/>
+      </svg>
+      <span class="logo-text">
+        <b>WASL</b>
+        <small>Learn · Build · Grow</small>
+      </span>
+    </div>
+
+    <nav class="side-scroll" aria-label="Primary">
+
+      <div class="nav-group">
+        <span class="nav-label">Overview</span>
+        <a class="nav-item" href="dashboard.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+          Dashboard
+        </a>
+        <a class="nav-item" href="community.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+          Community
+        </a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Courses</span>
+        <a class="nav-item" href="learning.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h7.5a2 2 0 0 1 2 2V20a1.8 1.8 0 0 0-1.8-1.8H4z"/><path d="M20 5.5h-3.5a2 2 0 0 0-2 2V20a1.8 1.8 0 0 1 1.8-1.8H20z"/></svg>
+          Learning
+        </a>
+        <a class="nav-item" href="recommendations.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>
+          Recommendations
+        </a>
+        <a class="nav-item" href="explore.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>
+          Explore
+          <span class="nav-dot" aria-label="New insights"></span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Practice</span>
+        <a class="nav-item" href="assessments.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5H7.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2H15"/><path d="M9 3.5h6v2.6H9z"/><path d="M9 12l2 2 4-4"/></svg>
+          Assessments
+        </a>
+        <a class="nav-item is-active" href="quiz.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9.4 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.6 2.1-2.6 3.6"/><path d="M12 17.2v.1"/><circle cx="12" cy="12" r="9"/></svg>
+          Quiz Arena
+          <span class="nav-count" id="navQuestions">12</span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Projects</span>
+        <a class="nav-item" href="projects.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+          Projects
+        </a>
+        <a class="nav-item" href="peer-review.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M17 4.5H20a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-3"/><path d="M7 4.5H4A1.5 1.5 0 0 0 2.5 6v12A1.5 1.5 0 0 0 4 19.5h3"/><path d="M9 9l3-3 3 3M12 6v12"/></svg>
+          Peer Review
+          <span class="nav-count" id="navReviews">5</span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Knowledge Shorts</span>
+        <a class="nav-item" href="shorts.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2.4"/><path d="M10.4 9.2l4.4 2.8-4.4 2.8z"/></svg>
+          Shorts
+          <span class="nav-dot" aria-label="New shorts"></span>
+        </a>
+        <a class="nav-item" href="my-shorts.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.5 9l5 3-5 3z"/></svg>
+          My Shorts
+          <span class="nav-count" id="navMyCount">9</span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <span class="nav-label">Career</span>
+        <a class="nav-item" href="career-map.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s6.5-5.6 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.4"/></svg>
+          Career Map
+        </a>
+        <a class="nav-item" href="career.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="11" rx="2"/><path d="M8.5 7.5V5.8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.7"/><path d="M3.5 11.5h17"/></svg>
+          Career
+          <span class="nav-dot" aria-label="New jobs available"></span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <span class="nav-label">Account</span>
+        <a class="nav-item" href="profile.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+          Profile
+        </a>
+        <a class="nav-item" href="settings.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.6a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.3a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.5a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.3a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          Settings
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- ═══════════════ MAIN ═══════════════ -->
+  <div class="main">
+
+    <!-- topbar -->
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="Open navigation" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+        <input type="search" placeholder="Search questions, topics, people…" aria-label="Search" />
+        <kbd>⌘K</kbd>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.2 12h2.4M19.4 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg>
+        </button>
+
+        <div class="dd-wrap">
+          <button class="icon-btn" id="notifBtn" type="button" aria-label="Notifications" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 1 0-12 0c0 5-2.2 6.5-2.2 6.5h16.4S18 13.5 18 8.5z"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/></svg>
+            <span class="badge-dot" aria-hidden="true"></span>
+          </button>
+
+          <div class="dropdown" id="notifDD" role="menu" aria-label="Notifications">
+            <div class="dd-head">Notifications <a href="#">Mark all read</a></div>
+
+            <div class="dd-item">
+              <span class="dd-ico is-success">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </span>
+              <div class="dd-txt">
+                <p>You climbed to <b>Rank #8</b> on the leaderboard.</p>
+                <time>10 minutes ago</time>
+              </div>
+            </div>
+
+            <div class="dd-item">
+              <span class="dd-ico is-signal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5v5l3 1.8"/><circle cx="12" cy="12" r="8.5"/></svg>
+              </span>
+              <div class="dd-txt">
+                <p>Your question got <b>12 correct answers</b> from peers.</p>
+                <time>1 hour ago</time>
+              </div>
+            </div>
+
+            <div class="dd-item">
+              <span class="dd-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>
+              </span>
+              <div class="dd-txt">
+                <p>New questions added in <b>Python</b> — jump in.</p>
+                <time>Yesterday</time>
+              </div>
+            </div>
+
+            <div class="dd-sep"></div>
+            <button class="dd-link" type="button">View all activity</button>
+          </div>
+        </div>
+
+        <div class="dd-wrap">
+          <button class="avatar-btn" id="profileBtn" type="button" aria-label="Account menu" aria-expanded="false">
+            <span class="avatar" aria-hidden="true">AY</span>
+            <span class="who">
+              <b>Amina Yusuf</b>
+              <small>340 pts · Rank #8</small>
+            </span>
+            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>
+          </button>
+
+          <div class="dropdown dd-profile" id="profileDD" role="menu" aria-label="Account">
+            <div class="me">
+              <span class="avatar" aria-hidden="true">AY</span>
+              <div>
+                <b>Amina Yusuf</b>
+                <small>amina@wasl.app</small>
+              </div>
+            </div>
+            <div class="dd-sep"></div>
+            <div class="dd-menu">
+              <button type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                User profile
+              </button>
+              <button type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 20V10M9.5 20V4M15 20v-7M20.5 20V7"/></svg>
+                Performance
+              </button>
+              <button type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M5.8 18.2l1.6-1.6M16.6 7.4l1.6-1.6"/></svg>
+                Settings
+              </button>
+            </div>
+            <div class="dd-sep"></div>
+            <div class="dd-menu">
+              <button type="button" class="is-danger">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5H18a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg>
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- content -->
+    <main class="content">
+
+      <div class="feed-layout">
+
+        <!-- ═══════════ LEFT RAIL ═══════════ -->
+        <aside class="feed-left">
+
+          <div class="rail-card rail-profile">
+            <div class="rail-cover">
+              <svg viewBox="0 0 230 56" preserveAspectRatio="none" aria-hidden="true">
+                <circle cx="40" cy="16" r="24" fill="none" stroke="#fff" stroke-width="1.2"/>
+                <circle cx="190" cy="44" r="28" fill="none" stroke="#fff" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="rail-profile-body">
+              <div class="rail-avatar">AY</div>
+              <h3>Amina Yusuf</h3>
+              <p>Frontend pathway</p>
+              <div class="rail-stats">
+                <div><b id="railPoints">340</b><span>Points</span></div>
+                <div><b id="railRank">#8</b><span>Rank</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rail-card rail-pad">
+            <div class="rail-title">Quick filters</div>
+            <div class="rail-list">
+              <a class="rail-link" data-filter="all">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 6h16M6.5 12h11M9 18h6"/></svg>
+                All questions
+                <span class="n" id="cntAll">0</span>
+              </a>
+              <a class="rail-link" data-filter="unanswered">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.6 2.1-2.6 3.6M12 17.2v.1"/></svg>
+                Unanswered
+                <span class="n" id="cntUnanswered">0</span>
+              </a>
+              <a class="rail-link" data-filter="mine">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                Posted by me
+                <span class="n" id="cntMine">0</span>
+              </a>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- ═══════════ CENTER FEED ═══════════ -->
+        <section class="feed-center">
+
+          <!-- composer -->
+          <div class="composer">
+            <div class="composer-top">
+              <span class="avatar" aria-hidden="true">AY</span>
+              <button class="composer-input" type="button" id="openComposer">
+                Ask a question and earn points when others solve it…
+              </button>
+            </div>
+            <div class="composer-actions">
+              <button class="composer-tool" type="button" data-open-composer>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.6 2.1-2.6 3.6"/><path d="M12 17.2v.1"/></svg>
+                <span>MCQ</span>
+              </button>
+              <button class="composer-tool is-signal" type="button" data-open-composer>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>
+                <span>+15 pts</span>
+              </button>
+              <button class="composer-tool is-success" type="button" data-open-composer>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+                <span>Challenge</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- filter bar -->
+          <div class="filter-bar" role="tablist" aria-label="Quiz categories">
+            <button class="fb-chip is-active" role="tab" aria-selected="true" data-cat="all">All</button>
+            <button class="fb-chip" role="tab" aria-selected="false" data-cat="Frontend">Frontend</button>
+            <button class="fb-chip" role="tab" aria-selected="false" data-cat="Backend">Backend</button>
+            <button class="fb-chip" role="tab" aria-selected="false" data-cat="Data">Data</button>
+            <button class="fb-chip" role="tab" aria-selected="false" data-cat="Design">Design</button>
+            <button class="fb-chip" role="tab" aria-selected="false" data-cat="Career">Career</button>
+          </div>
+
+          <!-- feed cards -->
+          <div id="feed" style="display:grid;gap:14px"></div>
+
+          <div class="load-more" id="loadMore">Loading more questions…</div>
+
+        </section>
+
+        <!-- ═══════════ RIGHT RAIL ═══════════ -->
+        <aside class="feed-right">
+
+          <div class="rail-card rail-pad">
+            <div class="rail-title">
+              Leaderboard
+              <a href="leaderboard.html">View all →</a>
+            </div>
+            <div class="mini-lb" id="miniLeaderboard"></div>
+          </div>
+
+          <div class="rail-card rail-pad">
+            <div class="rail-title">How points work</div>
+            <div class="points-rule">
+              <span class="pr-ico is-success">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </span>
+              <div class="pr-txt">
+                <b>+10 pts per correct answer</b>
+                <small>Answer correctly to earn points instantly</small>
+              </div>
+            </div>
+            <div class="points-rule">
+              <span class="pr-ico is-signal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s4.5 4.2 4.5 8.2A4.5 4.5 0 0 1 12 15.5a4.5 4.5 0 0 1-4.5-4.3C7.5 7.2 12 3 12 3z"/><path d="M12 21v-2.2"/></svg>
+              </span>
+              <div class="pr-txt">
+                <b>+5 pts per 3-answer streak</b>
+                <small>Keep a streak going for bonus points</small>
+              </div>
+            </div>
+            <div class="points-rule">
+              <span class="pr-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.6 2.1-2.6 3.6"/><path d="M12 17.2v.1"/><circle cx="12" cy="12" r="9"/></svg>
+              </span>
+              <div class="pr-txt">
+                <b>+15 pts when someone solves your question</b>
+                <small>Post questions to earn passively</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="rail-card rail-pad">
+            <div class="rail-title">Trending topics</div>
+            <div class="trend-tags">
+              <span class="trend-tag">#react</span>
+              <span class="trend-tag">#sql</span>
+              <span class="trend-tag is-signal">#python</span>
+              <span class="trend-tag">#css</span>
+              <span class="trend-tag is-signal">#typescript</span>
+              <span class="trend-tag">#api</span>
+              <span class="trend-tag">#design</span>
+            </div>
+          </div>
+
+        </aside>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ═══════════════ COMPOSER MODAL ═══════════════ -->
+<div class="modal-scrim" id="modalScrim" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <span class="avatar" aria-hidden="true">AY</span>
+      <div>
+        <b id="modalTitle">Post a question</b>
+        <small>Add an MCQ to the feed. You earn +15 pts each time someone solves it.</small>
+      </div>
+      <button class="modal-close" id="modalClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form id="postForm" class="form-grid" novalidate>
+
+        <div class="field">
+          <label for="qText">Question <span class="req">*</span></label>
+          <textarea id="qText" placeholder="e.g. Which hook runs after every render in React?" required></textarea>
+        </div>
+
+        <div class="field">
+          <label>Options <span class="req">*</span></label>
+          <div class="opt-grid" id="optGrid">
+            <div class="opt-row">
+              <span class="opt-letter">A</span>
+              <input class="opt-input" type="text" data-opt="0" placeholder="Option A" required />
+              <button type="button" class="opt-radio" data-correct="0" aria-label="Mark A as correct" title="Mark as correct">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </button>
+            </div>
+            <div class="opt-row">
+              <span class="opt-letter">B</span>
+              <input class="opt-input" type="text" data-opt="1" placeholder="Option B" required />
+              <button type="button" class="opt-radio" data-correct="1" aria-label="Mark B as correct" title="Mark as correct">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </button>
+            </div>
+            <div class="opt-row">
+              <span class="opt-letter">C</span>
+              <input class="opt-input" type="text" data-opt="2" placeholder="Option C" required />
+              <button type="button" class="opt-radio" data-correct="2" aria-label="Mark C as correct" title="Mark as correct">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </button>
+            </div>
+            <div class="opt-row">
+              <span class="opt-letter">D</span>
+              <input class="opt-input" type="text" data-opt="3" placeholder="Option D" required />
+              <button type="button" class="opt-radio" data-correct="3" aria-label="Mark D as correct" title="Mark as correct">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--faint);margin-top:3px">Tap the check button next to the correct option. Exactly one must be selected.</div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="qCategory">Category</label>
+            <select id="qCategory">
+              <option value="Frontend">Frontend</option>
+              <option value="Backend">Backend</option>
+              <option value="Data">Data</option>
+              <option value="Design">Design</option>
+              <option value="Career">Career</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="qDifficulty">Difficulty</label>
+            <select id="qDifficulty">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate" selected>Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="qExplain">Short explanation (optional)</label>
+          <textarea id="qExplain" placeholder="Why is the correct answer right? Shown after someone answers."></textarea>
+        </div>
+
+      </form>
+    </div>
+
+    <div class="modal-foot">
+      <span class="hint">You earn <b>+15 pts</b> every time someone solves your question correctly.</span>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" id="modalCancel">Cancel</button>
+        <button type="submit" form="postForm" class="btn btn-primary" id="modalPublish">
+          Post question
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* ═══════════════ THEME ═══════════════ */
+  const rootEl = document.documentElement;
+  const themeToggle = $('#themeToggle');
+  function applyTheme(theme){
+    rootEl.setAttribute('data-theme', theme);
+    themeToggle.setAttribute('aria-label',
+      theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    try{ localStorage.setItem('wasl-theme', theme); }catch(e){}
+  }
+  themeToggle.addEventListener('click', () => {
+    applyTheme(rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+  applyTheme(rootEl.getAttribute('data-theme') || 'light');
+
+  /* ═══════════════ TOAST ═══════════════ */
+  let toastTimer;
+  function toast(msg){
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-on'), 2600);
+  }
+
+  /* ═══════════════ DROPDOWNS ═══════════════ */
+  const notifBtn = $('#notifBtn'), notifDD = $('#notifDD');
+  const profileBtn = $('#profileBtn'), profileDD = $('#profileDD');
+  function closeAll(){
+    [[notifBtn, notifDD], [profileBtn, profileDD]].forEach(([btn, dd]) => {
+      dd.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  function bindDropdown(btn, dd){
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = dd.classList.contains('is-open');
+      closeAll();
+      if (!open){ dd.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); }
+    });
+  }
+  bindDropdown(notifBtn, notifDD);
+  bindDropdown(profileBtn, profileDD);
+  document.addEventListener('click', e => { if (!e.target.closest('.dd-wrap')) closeAll(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+  /* ═══════════════ MOBILE SIDEBAR ═══════════════ */
+  const burger = $('#burger'), sidebar = $('#sidebar'), scrim = $('#scrim');
+  function setSidebar(open){
+    sidebar.classList.toggle('is-open', open);
+    scrim.classList.toggle('is-on', open);
+    burger.setAttribute('aria-expanded', String(open));
+  }
+  burger.addEventListener('click', () => setSidebar(!sidebar.classList.contains('is-open')));
+  scrim.addEventListener('click', () => setSidebar(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setSidebar(false); });
+  $$('.nav-item', sidebar).forEach(item => {
+    item.addEventListener('click', () => { if (window.innerWidth <= 1024) setSidebar(false); });
+  });
+
+  /* ═══════════════ STATE ═══════════════ */
+  let totalPoints = 340;
+  let solvedCount = 34;
+  let streak = 0;
+
+  /* ═══════════════ FEED DATA ═══════════════ */
+  const feed = [
+    {
+      id:'f1',
+      author:'Sarah Kim', initials:'SK', authorPath:'Mentor · Frontend Engineer',
+      authorCls:'is-success',
+      time:'2h ago',
+      category:'Frontend', difficulty:'Beginner', points:10,
+      text:'Which React hook runs after every render of a component?',
+      options:['useState','useEffect','useMemo','useRef'],
+      correct:1,
+      explanation:'useEffect runs after every render by default. Pass a dependency array to control when it re-runs.',
+      likes:84, comments:[{ by:'Marcus Chen', initials:'MC', text:'Classic — the empty dependency array trick saves lives.' }],
+      liked:false, answered:false, selected:null
+    },
+    {
+      id:'f2',
+      author:'Marcus Chen', initials:'MC', authorPath:'Backend pathway',
+      authorCls:'',
+      time:'4h ago',
+      category:'Backend', difficulty:'Intermediate', points:15,
+      text:'In a REST API, which HTTP method is used to replace an existing resource entirely?',
+      options:['GET','POST','PUT','PATCH'],
+      correct:2,
+      explanation:'PUT replaces the whole resource. PATCH only applies a partial update.',
+      likes:52, comments:[], liked:false, answered:false, selected:null
+    },
+    {
+      id:'f3',
+      author:'James Okafor', initials:'JO', authorPath:'Data analyst pathway',
+      authorCls:'is-signal',
+      time:'6h ago',
+      category:'Data', difficulty:'Beginner', points:10,
+      text:'In SQL, which clause filters groups AFTER a GROUP BY?',
+      options:['WHERE','HAVING','ORDER BY','LIMIT'],
+      correct:1,
+      explanation:'WHERE filters individual rows before grouping. HAVING filters the groups after GROUP BY.',
+      likes:38, comments:[{ by:'Priya Nair', initials:'PN', text:'HAVING is the one everyone forgets in interviews.' }],
+      liked:false, answered:false, selected:null
+    },
+    {
+      id:'f4',
+      author:'Priya Nair', initials:'PN', authorPath:'Design pathway',
+      authorCls:'is-signal',
+      time:'8h ago',
+      category:'Design', difficulty:'Beginner', points:10,
+      text:'What is the main purpose of a design token?',
+      options:['Bundle assets','Store reusable design values like color and spacing','Compress images','Write CSS faster'],
+      correct:1,
+      explanation:'Design tokens store reusable design values so they stay consistent across components and themes.',
+      likes:46, comments:[], liked:false, answered:false, selected:null
+    },
+    {
+      id:'f5',
+      author:'Nadia Patel', initials:'NP', authorPath:'Backend pathway',
+      authorCls:'is-success',
+      time:'1d ago',
+      category:'Backend', difficulty:'Intermediate', points:15,
+      text:'What does the acronym "JWT" stand for in authentication?',
+      options:['JSON Web Token','Java Web Transfer','Joint Web Transaction','JavaScript Token'],
+      correct:0,
+      explanation:'JWT stands for JSON Web Token — a compact, URL-safe way to represent claims between two parties.',
+      likes:61, comments:[], liked:false, answered:false, selected:null
+    },
+    {
+      id:'f6',
+      author:'Amina Yusuf', initials:'AY', authorPath:'Frontend pathway', isYou:true,
+      authorCls:'',
+      time:'1d ago',
+      category:'Frontend', difficulty:'Intermediate', points:15,
+      text:'Which CSS value makes an element a flex container?',
+      options:['display: block','display: inline','display: flex','display: table'],
+      correct:2,
+      explanation:'display: flex turns the element into a flex container, letting its children be flex items.',
+      likes:24, comments:[], liked:false, answered:false, selected:null
+    },
+    {
+      id:'f7',
+      author:'Elena Zhang', initials:'EZ', authorPath:'Product pathway',
+      authorCls:'',
+      time:'2d ago',
+      category:'Career', difficulty:'Beginner', points:10,
+      text:'What is the best first step when starting a new project brief?',
+      options:['Write code immediately','Clarify the goal and constraints','Pick a framework','Ask a friend to review it'],
+      correct:1,
+      explanation:'Clarifying the goal and constraints first avoids rework and keeps the scope tight.',
+      likes:29, comments:[], liked:false, answered:false, selected:null
+    },
+    {
+      id:'f8',
+      author:'Liam Ryan', initials:'LR', authorPath:'DevOps pathway',
+      authorCls:'is-signal',
+      time:'3d ago',
+      category:'Backend', difficulty:'Advanced', points:20,
+      text:'Which of these is a benefit of containerizing your application with Docker?',
+      options:['Faster CPU','Consistent environments across machines','No need for version control','Smaller application code'],
+      correct:1,
+      explanation:'Containers package your app with its dependencies, so it behaves the same on every machine.',
+      likes:44, comments:[], liked:false, answered:false, selected:null
+    }
+  ];
+
+  /* ═══════════════ LEADERBOARD ═══════════════ */
+  const leaderboard = [
+    { name:'Sarah Kim', initials:'SK', path:'Frontend pathway', points:820 },
+    { name:'Marcus Chen', initials:'MC', path:'Backend pathway', points:740 },
+    { name:'Priya Nair', initials:'PN', path:'Design pathway', points:680 },
+    { name:'James Okafor', initials:'JO', path:'Data pathway', points:560 },
+    { name:'Nadia Patel', initials:'NP', path:'Backend pathway', points:480 },
+    { name:'Elena Zhang', initials:'EZ', path:'Product pathway', points:420 },
+    { name:'Liam Ryan', initials:'LR', path:'DevOps pathway', points:380 },
+    { name:'Amina Yusuf', initials:'AY', path:'Frontend pathway', points:totalPoints, isYou:true },
+    { name:'Daniel Costa', initials:'DC', path:'Frontend pathway', points:300 },
+    { name:'Maya Kapoor', initials:'MK', path:'Marketing pathway', points:260 }
+  ];
+
+  function sortLeaderboard(){
+    leaderboard.sort((a,b) => b.points - a.points);
+  }
+  function yourRank(){
+    const idx = leaderboard.findIndex(u => u.isYou);
+    return idx >= 0 ? idx + 1 : '—';
+  }
+  function syncMe(){
+    const me = leaderboard.find(u => u.isYou);
+    if (me) me.points = totalPoints;
+  }
+
+  /* ═══════════════ STATE FOR FILTERS ═══════════════ */
+  const state = { category:'all', quick:'all' };
+
+  /* ═══════════════ RENDER FEED ═══════════════ */
+  const feedEl = $('#feed');
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function renderOption(item, idx){
+    const q = item;
+    const selected = q.selected === idx;
+    const answered = q.answered;
+    let cls = 'option';
+    let showCheck = false;
+    if (answered){
+      cls += ' is-locked';
+      if (idx === q.correct){ cls += ' is-correct'; showCheck = true; }
+      else if (selected && idx !== q.correct){ cls += ' is-wrong'; showCheck = true; }
+      else { cls += ' is-dim'; }
+    }
+    const checkSvg = showCheck
+      ? `<span class="option-mark" style="opacity:1;color:${idx === q.correct ? 'var(--success)' : 'var(--danger)'}">
+           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+             ${idx === q.correct
+               ? '<path d="M4 12.5l5 5L20 6.5"/>'
+               : '<path d="M6 6l12 12M18 6L6 18"/>'}
+           </svg>
+         </span>`
+      : `<span class="option-mark"></span>`;
+    return `
+      <button class="${cls}" type="button" data-opt="${idx}" ${answered ? 'disabled' : ''}>
+        <span class="option-key">${String.fromCharCode(65 + idx)}</span>
+        <span class="option-text">${esc(q.options[idx])}</span>
+        ${checkSvg}
+      </button>`;
+  }
+
+  function renderResultBanner(item){
+    if (!item.answered) return '';
+    const correct = item.selected === item.correct;
+    return `
+      <div class="qresult ${correct ? 'is-correct' : 'is-wrong'}">
+        <span class="qresult-ico">
+          ${correct
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'}
+        </span>
+        <div class="qresult-txt">
+          <b>${correct ? 'Correct! +' + item.points + ' pts' : 'Not quite'}</b>
+          <p>${item.explanation ? esc(item.explanation) : 'The correct answer is highlighted above.'}</p>
+        </div>
+      </div>`;
+  }
+
+  function renderComments(item){
+    if (!item.comments || !item.comments.length) return '';
+    return `
+      <div class="qcomments">
+        ${item.comments.slice(0, 2).map(c => `
+          <div class="qcomment">
+            <span class="avatar">${esc(c.initials)}</span>
+            <div class="qcomment-bubble">
+              <b>${esc(c.by)}</b>
+              <p>${esc(c.text)}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  }
+
+  function renderCard(item){
+    const diffCls = item.difficulty === 'Beginner' ? 'is-success'
+      : item.difficulty === 'Intermediate' ? 'is-signal' : '';
+    const youTag = item.isYou ? '<span class="role">You</span>' : '';
+
+    return `
+      <div class="qcard-head">
+        <span class="qcard-avatar ${item.authorCls || ''}">${esc(item.initials)}</span>
+        <div class="qcard-who">
+          <div class="qcard-who-top">
+            <b>${esc(item.author)}</b>
+            ${youTag}
+          </div>
+          <div class="qcard-meta">
+            <span>${esc(item.authorPath)}</span>
+            <span>·</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+            <span>${esc(item.time)}</span>
+          </div>
+        </div>
+        <button class="qcard-more" type="button" aria-label="More options">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
+        </button>
+      </div>
+      <div class="qcard-body">
+        <div class="qcard-tags">
+          <span class="qtag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+            ${esc(item.category)}
+          </span>
+          <span class="qtag ${diffCls}">${esc(item.difficulty)}</span>
+          <span class="qtag is-success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>
+            +${item.points} pts
+          </span>
+        </div>
+        <h2 class="qcard-text">${esc(item.text)}</h2>
+        <div class="qcard-options">
+          ${item.options.map((_, i) => renderOption(item, i)).join('')}
+        </div>
+        ${renderResultBanner(item)}
+      </div>
+      ${renderComments(item)}
+      <div class="qcard-foot">
+        <button class="qact is-like ${item.liked ? 'is-on' : ''}" type="button" data-like>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5s-7-4.4-7-10.2A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7 2.7c0 5.8-7 10.2-7 10.2z"/></svg>
+          <span class="n">${item.likes}</span>
+        </button>
+        <button class="qact is-comment" type="button" data-comment>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
+          <span class="n">${item.comments ? item.comments.length : 0}</span>
+        </button>
+        <button class="qact is-share" type="button" data-share>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 15V4M8 8l4-4 4 4"/></svg>
+          Share
+        </button>
+        <button class="qact is-points" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 4.4 4.6.5-3.5 3.2 1 4.6-4-2.4-4 2.4 1-4.6L5.5 8.4l4.6-.5z"/></svg>
+          ${item.answered ? 'Solved' : 'Answer to earn'}
+        </button>
+      </div>
+    `;
+  }
+
+  function cardMatchesFilters(item){
+    if (state.category !== 'all' && item.category !== state.category) return false;
+    if (state.quick === 'unanswered' && item.answered) return false;
+    if (state.quick === 'mine' && !item.isYou) return false;
+    return true;
+  }
+
+  function renderFeed(){
+    feedEl.innerHTML = '';
+    const list = feed.filter(cardMatchesFilters);
+    if (!list.length){
+      feedEl.innerHTML = `<div style="padding:32px 20px;text-align:center;border:1px dashed var(--line-strong);border-radius:14px;background:var(--surface-2);font-size:13px;color:var(--muted)">No questions match these filters. Try another category.</div>`;
+    } else {
+      list.forEach((item, i) => {
+        const el = document.createElement('article');
+        el.className = 'qcard';
+        el.dataset.id = item.id;
+        el.style.animationDelay = (i * 40) + 'ms';
+        el.innerHTML = renderCard(item);
+        feedEl.appendChild(el);
+
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('.option')) {
+            const btn = e.target.closest('.option');
+            if (item.answered) return;
+            const idx = Number(btn.dataset.opt);
+            answerQuestion(item, idx);
+            return;
+          }
+          if (e.target.closest('[data-like]')) {
+            item.liked = !item.liked;
+            item.likes += item.liked ? 1 : -1;
+            renderFeed();
+            return;
+          }
+          if (e.target.closest('[data-comment]')) {
+            toast('Comments coming soon');
+            return;
+          }
+          if (e.target.closest('[data-share]')) {
+            toast('Link copied to clipboard');
+            return;
+          }
+        });
+      });
+    }
+    updateCounts();
+  }
+
+  /* ═══════════════ ANSWER LOGIC ═══════════════ */
+  function answerQuestion(item, idx){
+    if (item.answered) return;
+    item.answered = true;
+    item.selected = idx;
+
+    const correct = idx === item.correct;
+    if (correct){
+      solvedCount += 1;
+      totalPoints += item.points;
+      streak += 1;
+      let bonus = 0;
+      if (streak > 0 && streak % 3 === 0){
+        bonus = 5;
+        totalPoints += bonus;
+      }
+      toast('Correct! +' + (item.points + bonus) + ' pts' + (bonus ? ' (streak bonus)' : ''));
+    } else {
+      streak = 0;
+      toast('Not quite — the correct answer is highlighted');
+    }
+
+    syncMe();
+    sortLeaderboard();
+    updatePointsUI();
+    renderFeed();
+  }
+
+  /* ═══════════════ COUNTS + STATS ═══════════════ */
+  function updateCounts(){
+    $('#cntAll').textContent = feed.length;
+    $('#cntUnanswered').textContent = feed.filter(i => !i.answered).length;
+    $('#cntMine').textContent = feed.filter(i => i.isYou).length;
+    $('#navQuestions').textContent = feed.length;
+  }
+
+  function updatePointsUI(){
+    $('#railPoints').textContent = totalPoints;
+    $('#railRank').textContent = '#' + yourRank();
+    const who = $('.avatar-btn .who small');
+    if (who) who.textContent = totalPoints + ' pts · Rank #' + yourRank();
+    const sideFoot = $('.side-foot span');
+    if (sideFoot) sideFoot.innerHTML = '<b>' + totalPoints + ' pts</b> · Rank #' + yourRank();
+    renderMiniLeaderboard();
+  }
+
+  function renderMiniLeaderboard(){
+    const wrap = $('#miniLeaderboard');
+    if (!wrap) return;
+    const top = leaderboard.slice(0, 6);
+    wrap.innerHTML = top.map((u, i) => `
+      <div class="mini-lb-row ${i === 0 ? 'top1' : ''} ${u.isYou ? 'is-you' : ''}">
+        <span class="mini-lb-rank">${i + 1}</span>
+        <span class="mini-lb-avatar">${esc(u.initials)}</span>
+        <div class="mini-lb-info">
+          <b>${esc(u.name)}${u.isYou ? ' (you)' : ''}</b>
+          <small>${esc(u.path)}</small>
+        </div>
+        <span class="mini-lb-pts">${u.points}</span>
+      </div>
+    `).join('');
+  }
+
+  /* ═══════════════ FILTERS ═══════════════ */
+  $$('.fb-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      $$('.fb-chip').forEach(c => {
+        c.classList.remove('is-active');
+        c.setAttribute('aria-selected', 'false');
+      });
+      chip.classList.add('is-active');
+      chip.setAttribute('aria-selected', 'true');
+      state.category = chip.dataset.cat;
+      renderFeed();
+    });
+  });
+
+  $$('.rail-link').forEach(link => {
+    link.addEventListener('click', () => {
+      const f = link.dataset.filter;
+      state.quick = f === 'all' ? 'all' : f;
+      $$('.rail-link').forEach(l => l.style.background = '');
+      link.style.background = 'var(--brand-soft)';
+      link.style.color = 'var(--brand-deep)';
+      renderFeed();
+      $('#feed').scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  });
+
+  /* ═══════════════ COMPOSER MODAL ═══════════════ */
+  const modalScrim = $('#modalScrim');
+  const postForm = $('#postForm');
+  const optGrid = $('#optGrid');
+  let correctIndex = -1;
+
+  function openModal(){
+    modalScrim.classList.add('is-on');
+    modalScrim.setAttribute('aria-hidden', 'false');
+    setTimeout(() => $('#qText').focus(), 260);
+  }
+  function closeModal(){
+    modalScrim.classList.remove('is-on');
+    modalScrim.setAttribute('aria-hidden', 'true');
+  }
+
+  $('#openComposer').addEventListener('click', openModal);
+  $$('[data-open-composer]').forEach(b => b.addEventListener('click', openModal));
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modalCancel').addEventListener('click', closeModal);
+  modalScrim.addEventListener('click', e => { if (e.target === modalScrim) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalScrim.classList.contains('is-on')) closeModal(); });
+
+  $$('.opt-radio', optGrid).forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('.opt-radio', optGrid).forEach(b => b.classList.remove('is-correct'));
+      btn.classList.add('is-correct');
+      correctIndex = Number(btn.dataset.correct);
+    });
+  });
+
+  postForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    const text = $('#qText').value.trim();
+    if (!text){ toast('Please enter the question'); return; }
+
+    const options = $$('.opt-input', optGrid).map(i => i.value.trim());
+    if (options.some(o => !o)){ toast('Fill in all four options'); return; }
+    if (correctIndex < 0){ toast('Tap the check next to the correct option'); return; }
+
+    const category = $('#qCategory').value;
+    const difficulty = $('#qDifficulty').value;
+    const explanation = $('#qExplain').value.trim();
+
+    const newItem = {
+      id: 'f' + Date.now(),
+      author: 'Amina Yusuf',
+      initials: 'AY',
+      authorPath: 'Frontend pathway',
+      authorCls: '',
+      isYou: true,
+      time: 'Just now',
+      category,
+      difficulty,
+      points: difficulty === 'Beginner' ? 10 : difficulty === 'Intermediate' ? 15 : 20,
+      text,
+      options,
+      correct: correctIndex,
+      explanation: explanation || 'No explanation added.',
+      likes: 0,
+      comments: [],
+      liked: false,
+      answered: false,
+      selected: null
+    };
+
+    feed.unshift(newItem);
+
+    /* reset */
+    $('#qText').value = '';
+    $$('.opt-input', optGrid).forEach(i => i.value = '');
+    $$('.opt-radio', optGrid).forEach(b => b.classList.remove('is-correct'));
+    $('#qExplain').value = '';
+    correctIndex = -1;
+    closeModal();
+
+    renderFeed();
+    $('#feed').scrollIntoView({ behavior:'smooth', block:'start' });
+    toast('Question posted to the feed');
+  });
+
+  /* ═══════════════ LOAD MORE (decorative) ═══════════════ */
+  $('#loadMore').addEventListener('click', () => {
+    toast('You are all caught up — post a question to keep going');
+  });
+
+  /* ═══════════════ INIT ═══════════════ */
+  syncMe();
+  sortLeaderboard();
+  renderFeed();
+  updatePointsUI();
+
+  /* ═══════════════ CMD/CTRL + K ═══════════════ */
+  const searchInput = $('.search input');
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+  });
+})();
+</script>
+</body>
+</html>
