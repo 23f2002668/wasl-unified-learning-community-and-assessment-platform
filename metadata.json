@@ -1,6 +1,0 @@
-{
-  "name": "WASL — Unified Learning, Community & Assessment Platform",
-  "description": "A unified web platform connecting learners, HR recruiters, and administrators across learning paths, community feeds, assessments, projects, peer reviews, shorts, career discovery, hiring pipelines, and platform governance.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
